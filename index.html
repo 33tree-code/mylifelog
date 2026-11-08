@@ -809,62 +809,61 @@
     { id: 'c51', name: 'Sleepless', icon: '🦉', color: 'rgba(30, 41, 59, 0.6)' }
   ];
 
-  // ログ一覧の順番に並び替えたカテゴリカラー定義
   const SPECIFIC_COLORS = {
-    'Sleep💤': '#a855f7',          // 紫
-    'Power Nap💤': '#a855f7',     // 紫
-    'ストレッチ': '#fb7185',        // ピンクコーラル
-    '身支度等': '#3b82f6',        // 青
-    'BM': '#3b82f6',              // 青
-    '風呂🛁': '#3b82f6',          // 青
-    '読書📖': '#ea580c',          // 鮮やかなオレンジ
-    '自己啓発': '#84cc16',        // ボタンと同じ明るい黄緑色
-    'Tech Work': '#2dd4bf',       // 青緑色（ターコイズ）
-    'Trade📈': '#84cc16',         // 鮮やかな黄緑
-    'Coffee': '#b45309',          // 鮮やかな茶色
-    '抹茶': '#bef264',            // 淡い黄緑
-    'Work✅': '#22c55e',          // 緑（変更なし）
-    '仕事関連': '#22c55e',        // 緑
-    '移動 →': '#3b82f6',          // 青
-    '移動': '#3b82f6',            // 青
-    '食事🍴': '#3b82f6',          // 青
-    '食事🍴 (家族)': '#f472b6',   // ピンク
-    '家事🧺': '#3b82f6',          // 青
-    '掃除': '#3b82f6',            // 青
-    'アイロン': '#3b82f6',        // 青
-    '片付け': '#3b82f6',          // 青
-    '試し・メンテ': '#3b82f6',    // 青
-    '設定🔧': '#3b82f6',          // 青
-    '買い物等🛍リアル': '#3b82f6',// 青
-    'Net Shopping': '#3b82f6',    // 青
-    '開封✂️': '#3b82f6',          // 青
-    '病院等': '#3b82f6',          // 青
-    'Shooting': '#3b82f6',        // 青
-    '🖼️・🎬Editing': '#3b82f6',   // 青
-    '動画編集': '#3b82f6',        // 青
-    '所用': '#3b82f6',            // 青
-    '所用 (家族)': '#f472b6',     // ピンク
-    'Family': '#f472b6',          // ピンク
-    'Social👥': '#3b82f6',        // 青
-    'Cooking👨‍🍳': '#facc15',      // 蛍光黄色
-    'Sweets🍪': '#facc15',        // 蛍光黄色
-    'Leisure': '#facc15',         // 蛍光黄色
-    '旅行🚃Plan等': '#facc15',    // 蛍光黄色
-    'Research': '#3b82f6',        // 青
-    'Search': '#3b82f6',          // 青
-    'Screen Time': '#94a3b8',     // グレー
-    '動画視聴': '#94a3b8',        // グレー
-    'Money💰関連': '#3b82f6',     // 青
-    '筋トレ💪': '#fb7185',        // コーラル
-    'Running👟': '#fb7185',       // コーラル
-    'Walking': '#fb7185',         // コーラル
-    'ゴルフ練習': '#84cc16',      // 鮮やかな黄緑
-    'Golf🏌️ラウンド': '#84cc16', // 鮮やかな黄緑
-    '飲み会🍻仕事関連': '#3b82f6',// 青
-    '飲み会🍻Private': '#38bdf8',  // 水色
-    '🍌': '#f472b6',              // ピンク
-    'Waiting': '#94a3b8',         // グレー
-    'Sleepless': '#c084fc'        // 薄紫
+    'Sleep💤': '#a855f7',
+    'Power Nap💤': '#a855f7',
+    'ストレッチ': '#fb7185',
+    '身支度等': '#3b82f6',
+    'BM': '#3b82f6',
+    '風呂🛁': '#3b82f6',
+    '読書📖': '#ea580c',
+    '自己啓発': '#84cc16',
+    'Tech Work': '#2dd4bf',
+    'Trade📈': '#84cc16',
+    'Coffee': '#b45309',
+    '抹茶': '#bef264',
+    'Work✅': '#22c55e',
+    '仕事関連': '#22c55e',
+    '移動 →': '#3b82f6',
+    '移動': '#3b82f6',
+    '食事🍴': '#3b82f6',
+    '食事🍴 (家族)': '#f472b6',
+    '家事🧺': '#3b82f6',
+    '掃除': '#3b82f6',
+    'アイロン': '#3b82f6',
+    '片付け': '#3b82f6',
+    '試し・メンテ': '#3b82f6',
+    '設定🔧': '#3b82f6',
+    '買い物等🛍リアル': '#3b82f6',
+    'Net Shopping': '#3b82f6',
+    '開封✂️': '#3b82f6',
+    '病院等': '#3b82f6',
+    'Shooting': '#3b82f6',
+    '🖼️・🎬Editing': '#3b82f6',
+    '動画編集': '#3b82f6',
+    '所用': '#3b82f6',
+    '所用 (家族)': '#f472b6',
+    'Family': '#f472b6',
+    'Social👥': '#3b82f6',
+    'Cooking👨‍🍳': '#facc15',
+    'Sweets🍪': '#facc15',
+    'Leisure': '#facc15',
+    '旅行🚃Plan等': '#facc15',
+    'Research': '#3b82f6',
+    'Search': '#3b82f6',
+    'Screen Time': '#94a3b8',
+    '動画視聴': '#94a3b8',
+    'Money💰関連': '#3b82f6',
+    '筋トレ💪': '#fb7185',
+    'Running👟': '#fb7185',
+    'Walking': '#fb7185',
+    'ゴルフ練習': '#84cc16',
+    'Golf🏌️ラウンド': '#84cc16',
+    '飲み会🍻仕事関連': '#3b82f6',
+    '飲み会🍻Private': '#38bdf8',
+    '🍌': '#f472b6',
+    'Waiting': '#94a3b8',
+    'Sleepless': '#c084fc'
   };
 
   const DEFAULT_PALETTE = ['#38bdf8', '#34d399', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#94a3b8', '#00e5ff', '#a855f7', '#fb7185'];
@@ -878,7 +877,7 @@
     return DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
   }
 
-  const CURRENT_VER = '2026_08_exact_cats_and_stone_v74';
+  const CURRENT_VER = '2026_11_fix_toggle_and_edit_date_v75';
   if (localStorage.getItem('ll_cats_ver') !== CURRENT_VER) {
     let savedCats = JSON.parse(localStorage.getItem('ll_cats') || '[]');
     savedCats = savedCats.map(c => {
@@ -1085,10 +1084,18 @@
     if (i >= 0) {
       await stopRunningLog(logs[i].id);
     } else {
+      // 修正：現在画面に表示している日付（currentViewingDateYMD）を基準にする
       const [vy, vm, vd] = currentViewingDateYMD.split('/').map(Number);
       const baseDate = new Date(vy, vm - 1, vd);
+      
       const now = new Date();
-      baseDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+      // もし当日を表示している場合は現在の時分秒を、過去日や未来日を表示している場合は00:00:00を初期値とする
+      const todayStr = getTodayStr();
+      if (currentViewingDateYMD === todayStr) {
+        baseDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+      } else {
+        baseDate.setHours(8, 0, 0, 0); // 指定日のデフォルト開始時間
+      }
 
       logs.push({
         id: Date.now().toString(),
@@ -1896,6 +1903,7 @@
       btnStopAndSave.style.display = 'block';
       btnCancelStop.style.display = 'none';
       document.getElementById('editEndTime').value = l.tempEndAt ? timeInputFormat(l.tempEndAt) : '';
+      // 修正：終了時刻が未入力の場合の初期日付も、選択中のログまたは現在表示中の日付に合わせる
       document.getElementById('editEndDate').value = l.tempEndAt ? dateInputFormat(l.tempEndAt) : dateInputFormat(l.startAt);
       if (endHintText) endHintText.style.display = 'block';
       if (btnEndTimeNow) btnEndTimeNow.style.display = 'none';
