@@ -539,8 +539,8 @@
     <img src="cal.png" alt="カレンダー" onerror="this.onerror=null; this.outerHTML='<div class=\'bar-left-icon\' style=\'font-size:1.4rem;\'>📅</div>';">
   </div>
   <div class="bar-btn-group">
-    <button class="btn-stone btn-cal" onclick="setHistoryDate(getYesterdayStr())">前日ログ</button>
-    <button class="btn-stone btn-cal" onclick="setHistoryDate(getTodayStr())">当日ログ</button>
+    <button class="btn-stone btn-cal" onclick="setHistoryDate(getYesterdayStr(), true)">前日ログ</button>
+    <button class="btn-stone btn-cal" onclick="setHistoryDate(getTodayStr(), false)">当日ログ</button>
     <button class="btn-stone btn-cal" onclick="openHistoryDateModal()">日付指定</button>
   </div>
 </div>
@@ -877,7 +877,7 @@
     return DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
   }
 
-  const CURRENT_VER = '2026_11_fix_toggle_and_edit_date_v75';
+  const CURRENT_VER = '2026_11_fix_midnight_rollover_v76';
   if (localStorage.getItem('ll_cats_ver') !== CURRENT_VER) {
     let savedCats = JSON.parse(localStorage.getItem('ll_cats') || '[]');
     savedCats = savedCats.map(c => {
@@ -905,7 +905,9 @@
 
   let logs = [];
   let currentPhotos = [];
-  let currentViewingDateYMD = getTodayStr();
+  let lastCheckedTodayYMD = getTodayStr();
+  let currentViewingDateYMD = lastCheckedTodayYMD;
+  let isManualDateSelected = false;
   let currentReportData = null;
   let reportChartInstance = null;
   let editingOriginalStartAt = null;
@@ -999,9 +1001,21 @@
     return `${y}/${m}/${day}(${w})`;
   }
 
-  function setHistoryDate(ymd) {
+  // 日付変更（0時またぎ）を検知して当日表示へ自動追従させる
+  function syncDateRollover() {
+    const actualToday = getTodayStr();
+    if (actualToday !== lastCheckedTodayYMD) {
+      lastCheckedTodayYMD = actualToday;
+      isManualDateSelected = false;
+      currentViewingDateYMD = actualToday;
+    }
+  }
+
+  function setHistoryDate(ymd, manual = false) {
     if (!ymd) return;
+    lastCheckedTodayYMD = getTodayStr();
     currentViewingDateYMD = ymd;
+    isManualDateSelected = manual && (ymd !== lastCheckedTodayYMD);
     render();
   }
 
@@ -1024,7 +1038,7 @@
     closeHistoryDateModal();
     const parts = val.split('-');
     if (parts.length === 3) {
-      setHistoryDate(`${parts[0]}/${parts[1]}/${parts[2]}`);
+      setHistoryDate(`${parts[0]}/${parts[1]}/${parts[2]}`, true);
     }
   }
 
@@ -1080,21 +1094,18 @@
   }
 
   async function toggleLog(c) {
+    syncDateRollover();
     const i = logs.findIndex(l => l.catId === c.id && !l.endAt);
     if (i >= 0) {
       await stopRunningLog(logs[i].id);
     } else {
-      // 修正：現在画面に表示している日付（currentViewingDateYMD）を基準にする
-      const [vy, vm, vd] = currentViewingDateYMD.split('/').map(Number);
-      const baseDate = new Date(vy, vm - 1, vd);
-      
       const now = new Date();
-      // もし当日を表示している場合は現在の時分秒を、過去日や未来日を表示している場合は00:00:00を初期値とする
-      const todayStr = getTodayStr();
-      if (currentViewingDateYMD === todayStr) {
-        baseDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
-      } else {
-        baseDate.setHours(8, 0, 0, 0); // 指定日のデフォルト開始時間
+      let startDateObj = new Date(now);
+
+      // ユーザーが明示的に別日を表示中の場合のみ、その日付の現在時分を開始日時に設定
+      if (isManualDateSelected && currentViewingDateYMD !== getTodayStr()) {
+        const [vy, vm, vd] = currentViewingDateYMD.split('/').map(Number);
+        startDateObj = new Date(vy, vm - 1, vd, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
       }
 
       logs.push({
@@ -1102,7 +1113,7 @@
         catId: c.id,
         name: c.name,
         icon: c.icon,
-        startAt: baseDate.toISOString(),
+        startAt: startDateObj.toISOString(),
         endAt: null,
         memo: '',
         photos: []
@@ -1295,39 +1306,35 @@
   }
 
   function setPrevLogEndTimePlusOne() {
-    const sorted = [...logs].sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
-    const currentIndex = sorted.findIndex(l => l.id === editingLogId);
-    
-    let prevEndAt = null;
-    if (currentIndex > 0) {
-      for (let i = currentIndex - 1; i >= 0; i--) {
-        if (sorted[i].endAt) {
-          prevEndAt = sorted[i].endAt;
-          break;
-        }
-      }
-    }
-    
-    if (!prevEndAt) {
-      const currentStart = new Date(editingOriginalStartAt || Date.now());
-      let latestEnd = null;
-      sorted.forEach(l => {
-        if (l.id !== editingLogId && l.endAt) {
-          const eTime = new Date(l.endAt);
-          if (eTime <= currentStart) {
-            if (!latestEnd || eTime > latestEnd) {
-              latestEnd = eTime;
-            }
-          }
-        }
-      });
-      if (latestEnd) {
-        prevEndAt = latestEnd.toISOString();
-      }
-    }
+    const sDateVal = document.getElementById('editStartDate').value;
+    const sTimeVal = document.getElementById('editStartTime').value;
+    const refTime = (sDateVal && sTimeVal)
+      ? new Date(`${sDateVal}T${sTimeVal}:00`)
+      : new Date(editingOriginalStartAt || Date.now());
 
-    if (prevEndAt) {
-      const d = new Date(prevEndAt);
+    // 編集中のログ以外で終了済みのログから、基準時刻以前で最も遅い終了時刻（または全体の最新終了時刻）を取得
+    let latestEndBeforeRef = null;
+    let overallLatestEnd = null;
+
+    logs.forEach(l => {
+      if (l.id === editingLogId || !l.endAt) return;
+      const eTime = new Date(l.endAt);
+      if (isNaN(eTime)) return;
+
+      if (!overallLatestEnd || eTime > overallLatestEnd) {
+        overallLatestEnd = eTime;
+      }
+      if (eTime <= refTime) {
+        if (!latestEndBeforeRef || eTime > latestEndBeforeRef) {
+          latestEndBeforeRef = eTime;
+        }
+      }
+    });
+
+    const targetEnd = latestEndBeforeRef || overallLatestEnd;
+
+    if (targetEnd) {
+      const d = new Date(targetEnd.getTime());
       d.setMinutes(d.getMinutes() + 1);
       document.getElementById('editStartTime').value = timeInputFormat(d);
       document.getElementById('editStartDate').value = dateInputFormat(d);
@@ -1338,43 +1345,25 @@
   }
 
   function setNextLogStartTimeMinusOne() {
-    const sorted = [...logs].sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
-    const currentIndex = sorted.findIndex(l => l.id === editingLogId);
-    
-    let nextStartAt = null;
-    
-    if (currentIndex >= 0 && currentIndex < sorted.length - 1) {
-      for (let i = currentIndex + 1; i < sorted.length; i++) {
-        if (sorted[i].startAt) {
-          nextStartAt = sorted[i].startAt;
-          break;
-        }
-      }
-    }
-    
-    if (!nextStartAt) {
-      const sDateVal = document.getElementById('editStartDate').value;
-      const sTimeVal = document.getElementById('editStartTime').value;
-      const currentStart = new Date(`${sDateVal}T${sTimeVal}:00`);
-      let earliestNext = null;
-      
-      sorted.forEach(l => {
-        if (l.id !== editingLogId && l.startAt) {
-          const sTime = new Date(l.startAt);
-          if (sTime > currentStart) {
-            if (!earliestNext || sTime < earliestNext) {
-              earliestNext = sTime;
-            }
-          }
-        }
-      });
-      if (earliestNext) {
-        nextStartAt = earliestNext.toISOString();
-      }
-    }
+    const sDateVal = document.getElementById('editStartDate').value;
+    const sTimeVal = document.getElementById('editStartTime').value;
+    const currentStart = (sDateVal && sTimeVal)
+      ? new Date(`${sDateVal}T${sTimeVal}:00`)
+      : new Date(editingOriginalStartAt || Date.now());
 
-    if (nextStartAt) {
-      const d = new Date(nextStartAt);
+    let earliestNext = null;
+    logs.forEach(l => {
+      if (l.id === editingLogId || !l.startAt) return;
+      const sTime = new Date(l.startAt);
+      if (!isNaN(sTime) && sTime > currentStart) {
+        if (!earliestNext || sTime < earliestNext) {
+          earliestNext = sTime;
+        }
+      }
+    });
+
+    if (earliestNext) {
+      const d = new Date(earliestNext.getTime());
       d.setMinutes(d.getMinutes() - 1);
       document.getElementById('editEndTime').value = timeInputFormat(d);
       document.getElementById('editEndDate').value = dateInputFormat(d);
@@ -1658,6 +1647,8 @@
   }
 
   function render() {
+    syncDateRollover();
+
     const runningLogs = logs.filter(l => !l.endAt);
     const activeSection = document.getElementById('activeSection');
     const activeList = document.getElementById('activeList');
@@ -1903,7 +1894,6 @@
       btnStopAndSave.style.display = 'block';
       btnCancelStop.style.display = 'none';
       document.getElementById('editEndTime').value = l.tempEndAt ? timeInputFormat(l.tempEndAt) : '';
-      // 修正：終了時刻が未入力の場合の初期日付も、選択中のログまたは現在表示中の日付に合わせる
       document.getElementById('editEndDate').value = l.tempEndAt ? dateInputFormat(l.tempEndAt) : dateInputFormat(l.startAt);
       if (endHintText) endHintText.style.display = 'block';
       if (btnEndTimeNow) btnEndTimeNow.style.display = 'none';
@@ -2421,8 +2411,16 @@
     reader.readAsText(file);
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncDateRollover();
+      render();
+    }
+  });
+
   loadLogsFromDB().then(loaded => {
     logs = loaded;
+    syncDateRollover();
     render();
   });
 
