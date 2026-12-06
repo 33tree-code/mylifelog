@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#070b14">
 <meta name="screen-orientation" content="portrait">
 <title>ライフログ</title>
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="icon" href="logo.png">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -354,12 +357,39 @@
   }
   .time-select-input {
     flex: 1;
+    min-height: 42px;
     padding: 10px 8px !important;
     font-size: 0.95rem !important;
     background: #090e17 !important;
     border: 1px solid var(--border) !important;
     color: #fff !important;
     border-radius: 8px !important;
+  }
+
+  .android-drum-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+  }
+  .drum-select-box {
+    flex: 1;
+    min-height: 42px;
+    padding: 9px 4px !important;
+    font-size: 0.95rem !important;
+    font-weight: 700;
+    text-align: center;
+    background: #090e17 !important;
+    border: 1px solid var(--border) !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    -webkit-appearance: menulist;
+    appearance: menulist;
+  }
+  .drum-colon {
+    font-weight: 800;
+    color: var(--accent);
+    padding: 0 1px;
   }
 
   .custom-file-upload-wrapper {
@@ -696,7 +726,7 @@
       <label>
         <span>開始時刻 <span id="startDayLabel" style="color:var(--accent);font-weight:bold;"></span></span>
       </label>
-      <div class="date-time-row">
+      <div class="date-time-row" id="startTimeRow">
         <input type="date" id="editStartDate" class="date-select-input" onchange="updateDayLabels(); updateModalDuration();">
         <input type="time" id="editStartTime" class="time-select-input" onchange="updateModalDuration()">
       </div>
@@ -712,11 +742,10 @@
         <span>終了時刻 <span id="endDayLabel" style="color:var(--accent);font-weight:bold;"></span></span>
         <span id="modalDurationLabel" style="font-size:0.8rem;color:var(--running);font-weight:bold;"></span>
       </label>
-      <div class="date-time-row">
+      <div class="date-time-row" id="endTimeRow">
         <input type="date" id="editEndDate" class="date-select-input" onchange="updateDayLabels(); updateModalDuration();">
         <input type="time" id="editEndTime" class="time-select-input" onchange="updateModalDuration()">
       </div>
-      <!-- 身支度・移動ログの重複控除インフォメーション表示用エリア -->
       <div id="modalOverlapInfo" style="font-size:0.75rem;color:#ffb703;margin-top:4px;display:none;"></div>
       <div class="time-picker-custom-btns" id="endTimeCustomBtns">
         <div class="time-hint-text-flex" id="endHintText">※未入力で終了<br>すると現在時刻</div>
@@ -740,7 +769,6 @@
       </div>
     </div>
     
-    <!-- プレビュー表示エリア -->
     <div id="imagePreviewContainer" class="preview-grid"></div>
 
     <div class="modal-btns">
@@ -754,6 +782,110 @@
 </div>
 
 <script>
+  const isAppleDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isAndroidDevice = /Android/i.test(navigator.userAgent) && !isAppleDevice;
+
+  function setupAndroidDrumPickers() {
+    if (!isAndroidDevice) return;
+
+    const buildDrum = (prefix, timeInputId, rowId) => {
+      const timeInput = document.getElementById(timeInputId);
+      const row = document.getElementById(rowId);
+      if (!timeInput || !row || document.getElementById(`${prefix}HourSelect`)) return;
+
+      timeInput.style.display = 'none';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'android-drum-wrap';
+
+      const hourSel = document.createElement('select');
+      hourSel.id = `${prefix}HourSelect`;
+      hourSel.className = 'drum-select-box';
+
+      const emptyHourOpt = document.createElement('option');
+      emptyHourOpt.value = '';
+      emptyHourOpt.textContent = '--';
+      hourSel.appendChild(emptyHourOpt);
+
+      for (let h = 0; h < 24; h++) {
+        const opt = document.createElement('option');
+        const val = String(h).padStart(2, '0');
+        opt.value = val;
+        opt.textContent = val;
+        hourSel.appendChild(opt);
+      }
+
+      const colon = document.createElement('span');
+      colon.className = 'drum-colon';
+      colon.textContent = ':';
+
+      const minSel = document.createElement('select');
+      minSel.id = `${prefix}MinuteSelect`;
+      minSel.className = 'drum-select-box';
+
+      const emptyMinOpt = document.createElement('option');
+      emptyMinOpt.value = '';
+      emptyMinOpt.textContent = '--';
+      minSel.appendChild(emptyMinOpt);
+
+      for (let m = 0; m < 60; m++) {
+        const opt = document.createElement('option');
+        const val = String(m).padStart(2, '0');
+        opt.value = val;
+        opt.textContent = val;
+        minSel.appendChild(opt);
+      }
+
+      const onDrumChange = () => {
+        if (hourSel.value === '' && minSel.value === '') {
+          timeInput.value = '';
+        } else {
+          const hVal = hourSel.value !== '' ? hourSel.value : '00';
+          const mVal = minSel.value !== '' ? minSel.value : '00';
+          hourSel.value = hVal;
+          minSel.value = mVal;
+          timeInput.value = `${hVal}:${mVal}`;
+        }
+        updateModalDuration();
+      };
+
+      hourSel.addEventListener('change', onDrumChange);
+      minSel.addEventListener('change', onDrumChange);
+
+      wrap.appendChild(hourSel);
+      wrap.appendChild(colon);
+      wrap.appendChild(minSel);
+      row.appendChild(wrap);
+    };
+
+    buildDrum('editStart', 'editStartTime', 'startTimeRow');
+    buildDrum('editEnd', 'editEndTime', 'endTimeRow');
+  }
+
+  function syncDrumPickersFromTimeInputs() {
+    if (!isAndroidDevice) return;
+    setupAndroidDrumPickers();
+
+    const syncOne = (prefix, timeInputId) => {
+      const timeInput = document.getElementById(timeInputId);
+      const hourSel = document.getElementById(`${prefix}HourSelect`);
+      const minSel = document.getElementById(`${prefix}MinuteSelect`);
+      if (!timeInput || !hourSel || !minSel) return;
+
+      if (timeInput.value && timeInput.value.includes(':')) {
+        const [hh, mm] = timeInput.value.split(':');
+        hourSel.value = String(hh).padStart(2, '0');
+        minSel.value = String(mm).padStart(2, '0');
+      } else {
+        hourSel.value = '';
+        minSel.value = '';
+      }
+    };
+
+    syncOne('editStart', 'editStartTime');
+    syncOne('editEnd', 'editEndTime');
+  }
+
   const DEFAULT_CATS = [
     { id: 'c1', name: 'Sleep💤', icon: '🛏', color: 'rgba(99, 102, 241, 0.22)' },
     { id: 'c2', name: 'Power Nap💤', icon: '🔋', color: 'rgba(99, 102, 241, 0.22)' },
@@ -877,7 +1009,7 @@
     return DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
   }
 
-  const CURRENT_VER = '2026_11_fix_midnight_rollover_v76';
+  const CURRENT_VER = '2026_12_android_drum_and_pwa_v77';
   if (localStorage.getItem('ll_cats_ver') !== CURRENT_VER) {
     let savedCats = JSON.parse(localStorage.getItem('ll_cats') || '[]');
     savedCats = savedCats.map(c => {
@@ -1001,7 +1133,6 @@
     return `${y}/${m}/${day}(${w})`;
   }
 
-  // 日付変更（0時またぎ）を検知して当日表示へ自動追従させる
   function syncDateRollover() {
     const actualToday = getTodayStr();
     if (actualToday !== lastCheckedTodayYMD) {
@@ -1102,7 +1233,6 @@
       const now = new Date();
       let startDateObj = new Date(now);
 
-      // ユーザーが明示的に別日を表示中の場合のみ、その日付の現在時分を開始日時に設定
       if (isManualDateSelected && currentViewingDateYMD !== getTodayStr()) {
         const [vy, vm, vd] = currentViewingDateYMD.split('/').map(Number);
         startDateObj = new Date(vy, vm - 1, vd, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
@@ -1273,6 +1403,7 @@
 
   function clearTimeInput(elementId) {
     document.getElementById(elementId).value = '';
+    syncDrumPickersFromTimeInputs();
     updateModalDuration();
   }
 
@@ -1286,6 +1417,7 @@
     } else if (elementId === 'editEndTime') {
       document.getElementById('editEndDate').value = dateInputFormat(now);
     }
+    syncDrumPickersFromTimeInputs();
     updateDayLabels();
   }
 
@@ -1293,6 +1425,7 @@
     if (editingOriginalStartAt) {
       document.getElementById('editStartTime').value = timeInputFormat(editingOriginalStartAt);
       document.getElementById('editStartDate').value = dateInputFormat(editingOriginalStartAt);
+      syncDrumPickersFromTimeInputs();
       updateDayLabels();
     }
   }
@@ -1301,6 +1434,7 @@
     if (editingPreviousSavedEndAt) {
       document.getElementById('editEndTime').value = timeInputFormat(editingPreviousSavedEndAt);
       document.getElementById('editEndDate').value = dateInputFormat(editingPreviousSavedEndAt);
+      syncDrumPickersFromTimeInputs();
       updateDayLabels();
     }
   }
@@ -1312,7 +1446,6 @@
       ? new Date(`${sDateVal}T${sTimeVal}:00`)
       : new Date(editingOriginalStartAt || Date.now());
 
-    // 編集中のログ以外で終了済みのログから、基準時刻以前で最も遅い終了時刻（または全体の最新終了時刻）を取得
     let latestEndBeforeRef = null;
     let overallLatestEnd = null;
 
@@ -1338,6 +1471,7 @@
       d.setMinutes(d.getMinutes() + 1);
       document.getElementById('editStartTime').value = timeInputFormat(d);
       document.getElementById('editStartDate').value = dateInputFormat(d);
+      syncDrumPickersFromTimeInputs();
       updateDayLabels();
     } else {
       alert('直近の終了しているログが見つかりませんでした。');
@@ -1367,6 +1501,7 @@
       d.setMinutes(d.getMinutes() - 1);
       document.getElementById('editEndTime').value = timeInputFormat(d);
       document.getElementById('editEndDate').value = dateInputFormat(d);
+      syncDrumPickersFromTimeInputs();
       updateDayLabels();
     } else {
       alert('直後のログが見つかりませんでした。');
@@ -1901,6 +2036,7 @@
       if (btnEndTimeReset) btnEndTimeReset.style.display = 'flex';
     }
     
+    syncDrumPickersFromTimeInputs();
     updateDayLabels();
     
     document.getElementById('editMemo').value = l.memo || '';
@@ -2417,6 +2553,8 @@
       render();
     }
   });
+
+  setupAndroidDrumPickers();
 
   loadLogsFromDB().then(loaded => {
     logs = loaded;
