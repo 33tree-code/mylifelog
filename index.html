@@ -305,8 +305,8 @@
   .history-thumbs { display: flex; gap: 5px; flex-wrap: wrap; max-width: 90px; justify-content: flex-end; }
   .history-img-thumb { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; border: 1px solid rgba(255,255,255,0.2); }
 
+  /* モーダル一般 */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 12px; z-index: 100; }
-  .drum-modal { z-index: 160; }
   .modal-box { 
     background: #151e2e; 
     padding: 16px; 
@@ -347,9 +347,9 @@
     align-items: center;
   }
   .date-select-input {
-    flex: 1.2;
-    padding: 10px 8px !important;
-    font-size: 0.82rem !important;
+    flex: 1.15;
+    padding: 10px 6px !important;
+    font-size: 0.8rem !important;
     background: #090e17 !important;
     border: 1px solid var(--border) !important;
     color: #fff !important;
@@ -366,93 +366,132 @@
     border-radius: 8px !important;
   }
 
-  .android-drum-trigger {
+  /* Android用 横並びドラムロール（ホイール）UI */
+  .android-time-trigger {
     flex: 1;
     min-height: 42px;
     padding: 9px 10px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
     background: #090e17;
     border: 1px solid var(--border);
-    color: #fff;
     border-radius: 8px;
-    font-size: 0.95rem;
-    font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     font-variant-numeric: tabular-nums;
   }
-  .android-drum-trigger.is-empty {
+  .android-time-trigger.empty {
     color: var(--text-sub);
-    font-weight: 500;
-    font-size: 0.82rem;
+    font-weight: 600;
   }
-  .iphone-wheel-stage {
+
+  .drum-picker-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 250;
+  }
+  .drum-picker-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: #1b2230;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 8px));
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
+  }
+  .drum-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .drum-picker-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .drum-picker-preview {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--running);
+    font-variant-numeric: tabular-nums;
+  }
+  .drum-wheels-row {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     height: 180px;
-    background: #090e17;
-    border: 1px solid var(--border);
+    background: #101520;
     border-radius: 12px;
-    padding: 0 12px;
+    border: 1px solid var(--border);
     overflow: hidden;
   }
-  .iphone-wheel-highlight {
+  .drum-center-highlight {
     position: absolute;
     left: 10px;
     right: 10px;
     top: 50%;
-    transform: translateY(-50%);
     height: 36px;
-    background: rgba(56, 189, 248, 0.16);
-    border-top: 1px solid rgba(56, 189, 248, 0.45);
-    border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 8px;
     pointer-events: none;
     z-index: 2;
   }
-  .iphone-wheel-col {
+  .drum-wheel {
     flex: 1;
     height: 100%;
     overflow-y: auto;
     scroll-snap-type: y mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    position: relative;
     z-index: 3;
+    padding: 72px 0;
   }
-  .iphone-wheel-col::-webkit-scrollbar {
+  .drum-wheel::-webkit-scrollbar {
     display: none;
   }
-  .iphone-wheel-pad {
-    height: 72px;
-    flex-shrink: 0;
-  }
-  .iphone-wheel-item {
+  .drum-wheel-item {
     height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
     scroll-snap-align: center;
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     font-weight: 700;
     color: var(--text-sub);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
+    transition: color 0.12s ease, transform 0.12s ease;
   }
-  .iphone-wheel-item.selected {
+  .drum-wheel-item.selected {
     color: #fff;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
+    font-weight: 800;
   }
-  .iphone-wheel-sep {
-    font-size: 1.2rem;
+  .drum-colon-sep {
+    font-size: 1.25rem;
     font-weight: 800;
     color: var(--accent);
-    z-index: 3;
+    z-index: 4;
     pointer-events: none;
+  }
+  .drum-picker-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
   }
 
   .custom-file-upload-wrapper {
@@ -609,10 +648,4 @@
   .preview-img-wrap img { width: 100%; border-radius: 6px; display: block; }
   .preview-img-wrap button { position: absolute; top: 6px; right: 6px; background: rgba(0, 0, 0, 0.75); color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 0.75rem; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
   
-  .backup-box { margin-top: 10px; padding: 10px; background: #0c1320; border-radius: 8px; border: 1px solid var(--border); display: flex; gap: 6px; }
-</style>
-</head>
-<body>
-
-<div class="control-bar-row">
-  <div class
+  .backup-box { margin-top
