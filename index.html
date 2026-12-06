@@ -425,4 +425,194 @@
     z-index: 3;
   }
   .iphone-wheel-col::-webkit-scrollbar {
-    display:
+    display: none;
+  }
+  .iphone-wheel-pad {
+    height: 72px;
+    flex-shrink: 0;
+  }
+  .iphone-wheel-item {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    scroll-snap-align: center;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .iphone-wheel-item.selected {
+    color: #fff;
+    font-size: 1.15rem;
+  }
+  .iphone-wheel-sep {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--accent);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .custom-file-upload-wrapper {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(180deg, #1c2637 0%, #111827 100%);
+    border: 1px dashed var(--accent);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--stone-shadow), var(--stone-highlight);
+    transition: all 0.1s ease;
+  }
+  .custom-file-upload-wrapper:active {
+    transform: scale(0.98);
+  }
+  .custom-file-upload-wrapper input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .custom-file-upload-text {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--accent);
+    pointer-events: none;
+  }
+
+  .time-picker-custom-btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    align-items: stretch;
+  }
+  .btn-time-action {
+    flex: 1;
+    padding: 7px 1px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.72rem;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow: var(--stone-shadow), var(--stone-highlight);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+  }
+  .btn-time-action::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--stone-texture);
+    pointer-events: none;
+  }
+  .btn-time-reset {
+    background: linear-gradient(180deg, #323e54 0%, #1c2536 100%);
+    color: #FFBF00;
+    font-size: 0.75rem;
+  }
+  .btn-time-now {
+    background: linear-gradient(180deg, #2b3548 0%, #172030 100%);
+    color: #00E5FF;
+    border-color: rgba(0, 229, 255, 0.3);
+    font-size: 0.75rem;
+  }
+  .btn-time-original {
+    background: linear-gradient(180deg, #2b3548 0%, #172030 100%);
+    color: #94a3b8;
+    border-color: rgba(148, 163, 184, 0.3);
+    font-size: 0.75rem;
+  }
+  .btn-time-prev-end {
+    background: linear-gradient(180deg, #2b3548 0%, #172030 100%);
+    color: #7af578;
+    border-color: rgba(122, 245, 120, 0.3);
+    font-size: 0.62rem;
+    line-height: 1.25;
+  }
+  .btn-time-next-start {
+    background: linear-gradient(180deg, #2b3548 0%, #172030 100%);
+    color: #fdfe55;
+    border-color: rgba(253, 254, 85, 0.35);
+    font-size: 0.62rem;
+    line-height: 1.25;
+  }
+  .btn-time-prev-saved {
+    background: linear-gradient(180deg, #2b3548 0%, #172030 100%);
+    color: #6ba391;
+    border-color: rgba(107, 163, 145, 0.4);
+    font-size: 0.62rem;
+    line-height: 1.25;
+  }
+  .time-hint-text-flex {
+    flex: 1;
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: rgba(0, 229, 255, 0.65);
+    line-height: 1.35;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 1em;
+    text-indent: -1em;
+  }
+
+  .modal-btns { display: flex; width: 100%; gap: 8px; margin-top: 12px; flex-shrink: 0; }
+  .btn-action { 
+    flex: 1; 
+    padding: 10px 0; 
+    border-radius: 8px; 
+    font-weight: 700; 
+    cursor: pointer; 
+    border: 1px solid rgba(255, 255, 255, 0.2); 
+    font-size: 0.85rem; 
+    text-align: center; 
+    white-space: nowrap; 
+    box-shadow: var(--stone-shadow), var(--stone-highlight);
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-action::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--stone-texture);
+    pointer-events: none;
+  }
+  
+  .btn-modal-danger { background: linear-gradient(180deg, #d9538c 0%, #b5336e 100%); color: #fff; }
+  .btn-cancel-white { background: linear-gradient(180deg, #323e54 0%, #1c2536 100%) !important; color: #fff !important; }
+  .btn-modal-stop { background: linear-gradient(180deg, #4da67c 0%, #357a5b 100%); color: #fff; }
+  .btn-modal-save { background: linear-gradient(180deg, #42a5b3 0%, #2c7582 100%); color: #fff; }
+  .btn-modal-coral { background: linear-gradient(180deg, #ff945e 0%, #f46a36 100%); color: #fff; }
+
+  #settingList { overflow-y: auto; flex: 1; margin-bottom: 12px; padding-right: 2px; }
+  .sort-item { display: flex; align-items: center; gap: 6px; background: #0c1320; padding: 8px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); }
+  .sort-item.dragging { opacity: 0.3; border: 1px dashed var(--accent); }
+  .drag-handle { color: var(--text-sub); font-size: 1.3rem; padding: 6px 8px; cursor: grab; touch-action: none; user-select: none; }
+  .sort-icon-input { width: 42px !important; text-align: center; margin: 0 !important; padding: 6px 2px !important; font-size: 1.1rem !important; }
+  .sort-name-input { flex: 1; margin: 0 !important; padding: 6px 8px !important; font-size: 0.85rem !important; }
+  .btn-del-cat { background: #ef4444; border: none; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+  
+  .preview-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; width: 100%; }
+  .preview-img-wrap { position: relative; width: 100%; }
+  .preview-img-wrap img { width: 100%; border-radius: 6px; display: block; }
+  .preview-img-wrap button { position: absolute; top: 6px; right: 6px; background: rgba(0, 0, 0, 0.75); color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 0.75rem; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  
+  .backup-box { margin-top: 10px; padding: 10px; background: #0c1320; border-radius: 8px; border: 1px solid var(--border); display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+
+<div class="control-bar-row">
+  <div class
