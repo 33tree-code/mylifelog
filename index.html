@@ -347,9 +347,9 @@
     align-items: center;
   }
   .date-select-input {
-    flex: 1.2;
-    padding: 10px 8px !important;
-    font-size: 0.82rem !important;
+    flex: 1.15;
+    padding: 10px 6px !important;
+    font-size: 0.8rem !important;
     background: #090e17 !important;
     border: 1px solid var(--border) !important;
     color: #fff !important;
@@ -366,30 +366,132 @@
     border-radius: 8px !important;
   }
 
-  .android-drum-wrap {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: 1;
-  }
-  .drum-select-box {
+  /* Android用 横並びドラムロール（ホイール）UI */
+  .android-time-trigger {
     flex: 1;
     min-height: 42px;
-    padding: 9px 4px !important;
-    font-size: 0.95rem !important;
-    font-weight: 700;
-    text-align: center;
-    background: #090e17 !important;
-    border: 1px solid var(--border) !important;
-    color: #fff !important;
-    border-radius: 8px !important;
-    -webkit-appearance: menulist;
-    appearance: menulist;
+    padding: 9px 10px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
+    background: #090e17;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
   }
-  .drum-colon {
+  .android-time-trigger.empty {
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+
+  .drum-picker-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 250;
+  }
+  .drum-picker-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: #1b2230;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 8px));
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
+  }
+  .drum-picker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .drum-picker-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .drum-picker-preview {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--running);
+    font-variant-numeric: tabular-nums;
+  }
+  .drum-wheels-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 180px;
+    background: #101520;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .drum-center-highlight {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 50%;
+    height: 36px;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .drum-wheel {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    z-index: 3;
+    padding: 72px 0;
+  }
+  .drum-wheel::-webkit-scrollbar {
+    display: none;
+  }
+  .drum-wheel-item {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    scroll-snap-align: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: color 0.12s ease, transform 0.12s ease;
+  }
+  .drum-wheel-item.selected {
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .drum-colon-sep {
+    font-size: 1.25rem;
     font-weight: 800;
     color: var(--accent);
-    padding: 0 1px;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .drum-picker-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
   }
 
   .custom-file-upload-wrapper {
@@ -781,109 +883,196 @@
   </div>
 </div>
 
+<!-- Android用 横並びドラムロールピッカー -->
+<div class="drum-picker-modal" id="androidDrumModal" onclick="if(event.target===this) closeAndroidDrumModal(false)">
+  <div class="drum-picker-sheet">
+    <div class="drum-picker-header">
+      <span class="drum-picker-title" id="drumPickerTitle">時刻を選択</span>
+      <span class="drum-picker-preview" id="drumPickerPreview">00:00</span>
+    </div>
+    <div class="drum-wheels-row">
+      <div class="drum-center-highlight"></div>
+      <div class="drum-wheel" id="drumHourWheel"></div>
+      <span class="drum-colon-sep">:</span>
+      <div class="drum-wheel" id="drumMinuteWheel"></div>
+    </div>
+    <div class="drum-picker-footer">
+      <button type="button" class="btn-action btn-time-reset" onclick="clearAndroidDrumSelection()">クリア</button>
+      <button type="button" class="btn-action btn-cancel-white" onclick="closeAndroidDrumModal(false)">キャンセル</button>
+      <button type="button" class="btn-action btn-modal-save" onclick="closeAndroidDrumModal(true)">設定</button>
+    </div>
+  </div>
+</div>
+
 <script>
   const isAppleDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const isAndroidDevice = /Android/i.test(navigator.userAgent) && !isAppleDevice;
 
-  function setupAndroidDrumPickers() {
-    if (!isAndroidDevice) return;
+  let activeDrumTargetId = null;
+  let drumSelectedHour = '00';
+  let drumSelectedMinute = '00';
+  let drumScrollTimer = null;
+  const DRUM_ITEM_HEIGHT = 36;
 
-    const buildDrum = (prefix, timeInputId, rowId) => {
-      const timeInput = document.getElementById(timeInputId);
-      const row = document.getElementById(rowId);
-      if (!timeInput || !row || document.getElementById(`${prefix}HourSelect`)) return;
-
-      timeInput.style.display = 'none';
-
-      const wrap = document.createElement('div');
-      wrap.className = 'android-drum-wrap';
-
-      const hourSel = document.createElement('select');
-      hourSel.id = `${prefix}HourSelect`;
-      hourSel.className = 'drum-select-box';
-
-      const emptyHourOpt = document.createElement('option');
-      emptyHourOpt.value = '';
-      emptyHourOpt.textContent = '--';
-      hourSel.appendChild(emptyHourOpt);
-
-      for (let h = 0; h < 24; h++) {
-        const opt = document.createElement('option');
-        const val = String(h).padStart(2, '0');
-        opt.value = val;
-        opt.textContent = val;
-        hourSel.appendChild(opt);
-      }
-
-      const colon = document.createElement('span');
-      colon.className = 'drum-colon';
-      colon.textContent = ':';
-
-      const minSel = document.createElement('select');
-      minSel.id = `${prefix}MinuteSelect`;
-      minSel.className = 'drum-select-box';
-
-      const emptyMinOpt = document.createElement('option');
-      emptyMinOpt.value = '';
-      emptyMinOpt.textContent = '--';
-      minSel.appendChild(emptyMinOpt);
-
-      for (let m = 0; m < 60; m++) {
-        const opt = document.createElement('option');
-        const val = String(m).padStart(2, '0');
-        opt.value = val;
-        opt.textContent = val;
-        minSel.appendChild(opt);
-      }
-
-      const onDrumChange = () => {
-        if (hourSel.value === '' && minSel.value === '') {
-          timeInput.value = '';
-        } else {
-          const hVal = hourSel.value !== '' ? hourSel.value : '00';
-          const mVal = minSel.value !== '' ? minSel.value : '00';
-          hourSel.value = hVal;
-          minSel.value = mVal;
-          timeInput.value = `${hVal}:${mVal}`;
-        }
-        updateModalDuration();
-      };
-
-      hourSel.addEventListener('change', onDrumChange);
-      minSel.addEventListener('change', onDrumChange);
-
-      wrap.appendChild(hourSel);
-      wrap.appendChild(colon);
-      wrap.appendChild(minSel);
-      row.appendChild(wrap);
-    };
-
-    buildDrum('editStart', 'editStartTime', 'startTimeRow');
-    buildDrum('editEnd', 'editEndTime', 'endTimeRow');
+  function formatDisplayTimeForAndroid(val) {
+    if (!val || !val.includes(':')) return '--:--';
+    const [hh, mm] = val.split(':');
+    return `${parseInt(hh, 10)}:${String(mm).padStart(2, '0')}`;
   }
 
-  function syncDrumPickersFromTimeInputs() {
+  function buildDrumWheelItems(wheelEl, count, onSelect) {
+    if (!wheelEl || wheelEl.dataset.initialized === 'true') return;
+    wheelEl.dataset.initialized = 'true';
+    wheelEl.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+      const val = String(i).padStart(2, '0');
+      const item = document.createElement('div');
+      item.className = 'drum-wheel-item';
+      item.dataset.value = val;
+      item.textContent = val;
+      item.addEventListener('click', () => {
+        scrollDrumToValue(wheelEl, val, true);
+        onSelect(val);
+      });
+      wheelEl.appendChild(item);
+    }
+
+    wheelEl.addEventListener('scroll', () => {
+      clearTimeout(drumScrollTimer);
+      drumScrollTimer = setTimeout(() => {
+        const idx = Math.round(wheelEl.scrollTop / DRUM_ITEM_HEIGHT);
+        const clamped = Math.max(0, Math.min(count - 1, idx));
+        const val = String(clamped).padStart(2, '0');
+        wheelEl.scrollTo({ top: clamped * DRUM_ITEM_HEIGHT, behavior: 'smooth' });
+        updateDrumWheelActiveClass(wheelEl, val);
+        onSelect(val);
+        updateDrumPreview();
+      }, 60);
+    }, { passive: true });
+  }
+
+  function updateDrumWheelActiveClass(wheelEl, selectedVal) {
+    if (!wheelEl) return;
+    Array.from(wheelEl.children).forEach(el => {
+      el.classList.toggle('selected', el.dataset.value === selectedVal);
+    });
+  }
+
+  function scrollDrumToValue(wheelEl, val, smooth = false) {
+    if (!wheelEl) return;
+    const num = Math.max(0, Math.min(99, parseInt(val || '0', 10)));
+    wheelEl.scrollTo({ top: num * DRUM_ITEM_HEIGHT, behavior: smooth ? 'smooth' : 'auto' });
+    updateDrumWheelActiveClass(wheelEl, String(num).padStart(2, '0'));
+  }
+
+  function updateDrumPreview() {
+    const previewEl = document.getElementById('drumPickerPreview');
+    if (previewEl) {
+      previewEl.textContent = `${drumSelectedHour}:${drumSelectedMinute}`;
+    }
+  }
+
+  function openAndroidDrumModal(targetInputId, labelText) {
     if (!isAndroidDevice) return;
-    setupAndroidDrumPickers();
+    activeDrumTargetId = targetInputId;
 
-    const syncOne = (prefix, timeInputId) => {
-      const timeInput = document.getElementById(timeInputId);
-      const hourSel = document.getElementById(`${prefix}HourSelect`);
-      const minSel = document.getElementById(`${prefix}MinuteSelect`);
-      if (!timeInput || !hourSel || !minSel) return;
+    const hourWheel = document.getElementById('drumHourWheel');
+    const minWheel = document.getElementById('drumMinuteWheel');
 
-      if (timeInput.value && timeInput.value.includes(':')) {
-        const [hh, mm] = timeInput.value.split(':');
-        hourSel.value = String(hh).padStart(2, '0');
-        minSel.value = String(mm).padStart(2, '0');
+    buildDrumWheelItems(hourWheel, 24, (val) => { drumSelectedHour = val; });
+    buildDrumWheelItems(minWheel, 60, (val) => { drumSelectedMinute = val; });
+
+    const currentVal = document.getElementById(targetInputId)?.value || '';
+    if (currentVal && currentVal.includes(':')) {
+      const [hh, mm] = currentVal.split(':');
+      drumSelectedHour = String(hh).padStart(2, '0');
+      drumSelectedMinute = String(mm).padStart(2, '0');
+    } else {
+      const now = new Date();
+      drumSelectedHour = String(now.getHours()).padStart(2, '0');
+      drumSelectedMinute = String(now.getMinutes()).padStart(2, '0');
+    }
+
+    document.getElementById('drumPickerTitle').textContent = labelText || '時刻を選択';
+    updateDrumPreview();
+    document.getElementById('androidDrumModal').style.display = 'flex';
+
+    requestAnimationFrame(() => {
+      scrollDrumToValue(hourWheel, drumSelectedHour, false);
+      scrollDrumToValue(minWheel, drumSelectedMinute, false);
+    });
+  }
+
+  function closeAndroidDrumModal(applyValue) {
+    if (applyValue && activeDrumTargetId) {
+      const inputEl = document.getElementById(activeDrumTargetId);
+      if (inputEl) {
+        inputEl.value = `${drumSelectedHour}:${drumSelectedMinute}`;
+        syncAndroidDrumTriggers();
+        updateModalDuration();
+      }
+    }
+    document.getElementById('androidDrumModal').style.display = 'none';
+    activeDrumTargetId = null;
+  }
+
+  function clearAndroidDrumSelection() {
+    if (activeDrumTargetId) {
+      const inputEl = document.getElementById(activeDrumTargetId);
+      if (inputEl) {
+        inputEl.value = '';
+        syncAndroidDrumTriggers();
+        updateModalDuration();
+      }
+    }
+    document.getElementById('androidDrumModal').style.display = 'none';
+    activeDrumTargetId = null;
+  }
+
+  function setupAndroidTimeTriggers() {
+    if (!isAndroidDevice) return;
+
+    const attachTrigger = (inputId, triggerId, rowId, titleLabel) => {
+      const inputEl = document.getElementById(inputId);
+      const rowEl = document.getElementById(rowId);
+      if (!inputEl || !rowEl || document.getElementById(triggerId)) return;
+
+      inputEl.style.display = 'none';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = triggerId;
+      btn.className = 'android-time-trigger';
+      btn.addEventListener('click', () => openAndroidDrumModal(inputId, titleLabel));
+      rowEl.appendChild(btn);
+    };
+
+    attachTrigger('editStartTime', 'androidStartTimeTrigger', 'startTimeRow', '開始時刻を選択');
+    attachTrigger('editEndTime', 'androidEndTimeTrigger', 'endTimeRow', '終了時刻を選択');
+    syncAndroidDrumTriggers();
+  }
+
+  function syncAndroidDrumTriggers() {
+    if (!isAndroidDevice) return;
+    setupAndroidTimeTriggers();
+
+    const syncOne = (inputId, triggerId, emptyText) => {
+      const inputEl = document.getElementById(inputId);
+      const btnEl = document.getElementById(triggerId);
+      if (!inputEl || !btnEl) return;
+
+      if (inputEl.value && inputEl.value.includes(':')) {
+        btnEl.textContent = formatDisplayTimeForAndroid(inputEl.value);
+        btnEl.classList.remove('empty');
       } else {
-        hourSel.value = '';
-        minSel.value = '';
+        btnEl.textContent = emptyText;
+        btnEl.classList.add('empty');
       }
     };
 
-    syncOne('editStart', 'editStartTime');
-    syncOne('editEnd', 'editEndTime');
+    syncOne('editStartTime', 'androidStartTimeTrigger', '--:--');
+    syncOne('editEndTime', 'androidEndTimeTrigger', '未設定');
   }
 
   const DEFAULT_CATS = [
@@ -1009,7 +1198,7 @@
     return DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
   }
 
-  const CURRENT_VER = '2026_12_android_drum_and_pwa_v77';
+  const CURRENT_VER = '2026_12_android_side_drum_v78';
   if (localStorage.getItem('ll_cats_ver') !== CURRENT_VER) {
     let savedCats = JSON.parse(localStorage.getItem('ll_cats') || '[]');
     savedCats = savedCats.map(c => {
@@ -1403,7 +1592,7 @@
 
   function clearTimeInput(elementId) {
     document.getElementById(elementId).value = '';
-    syncDrumPickersFromTimeInputs();
+    syncAndroidDrumTriggers();
     updateModalDuration();
   }
 
@@ -1417,7 +1606,7 @@
     } else if (elementId === 'editEndTime') {
       document.getElementById('editEndDate').value = dateInputFormat(now);
     }
-    syncDrumPickersFromTimeInputs();
+    syncAndroidDrumTriggers();
     updateDayLabels();
   }
 
@@ -1425,7 +1614,7 @@
     if (editingOriginalStartAt) {
       document.getElementById('editStartTime').value = timeInputFormat(editingOriginalStartAt);
       document.getElementById('editStartDate').value = dateInputFormat(editingOriginalStartAt);
-      syncDrumPickersFromTimeInputs();
+      syncAndroidDrumTriggers();
       updateDayLabels();
     }
   }
@@ -1434,7 +1623,7 @@
     if (editingPreviousSavedEndAt) {
       document.getElementById('editEndTime').value = timeInputFormat(editingPreviousSavedEndAt);
       document.getElementById('editEndDate').value = dateInputFormat(editingPreviousSavedEndAt);
-      syncDrumPickersFromTimeInputs();
+      syncAndroidDrumTriggers();
       updateDayLabels();
     }
   }
@@ -1471,7 +1660,7 @@
       d.setMinutes(d.getMinutes() + 1);
       document.getElementById('editStartTime').value = timeInputFormat(d);
       document.getElementById('editStartDate').value = dateInputFormat(d);
-      syncDrumPickersFromTimeInputs();
+      syncAndroidDrumTriggers();
       updateDayLabels();
     } else {
       alert('直近の終了しているログが見つかりませんでした。');
@@ -1501,7 +1690,7 @@
       d.setMinutes(d.getMinutes() - 1);
       document.getElementById('editEndTime').value = timeInputFormat(d);
       document.getElementById('editEndDate').value = dateInputFormat(d);
-      syncDrumPickersFromTimeInputs();
+      syncAndroidDrumTriggers();
       updateDayLabels();
     } else {
       alert('直後のログが見つかりませんでした。');
@@ -2036,7 +2225,7 @@
       if (btnEndTimeReset) btnEndTimeReset.style.display = 'flex';
     }
     
-    syncDrumPickersFromTimeInputs();
+    syncAndroidDrumTriggers();
     updateDayLabels();
     
     document.getElementById('editMemo').value = l.memo || '';
@@ -2119,7 +2308,10 @@
     e.target.value = '';
   }
 
-  function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+  function closeEditModal() {
+    document.getElementById('androidDrumModal').style.display = 'none';
+    document.getElementById('editModal').style.display = 'none';
+  }
 
   async function saveLogEdit(isStopBtn = false) {
     const id = document.getElementById('editLogId').value;
@@ -2554,7 +2746,7 @@
     }
   });
 
-  setupAndroidDrumPickers();
+  setupAndroidTimeTriggers();
 
   loadLogsFromDB().then(loaded => {
     logs = loaded;
