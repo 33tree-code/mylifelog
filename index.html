@@ -748,4 +748,40 @@
       <button class="btn-action btn-cancel-white" onclick="closeEditModal()">閉じる</button>
       <button class="btn-action btn-modal-coral" id="btnCancelStop" style="display:none;" onclick="cancelLogStop()">終了取消</button>
       <button class="btn-action btn-modal-stop" id="btnStopAndSave" style="display:none;" onclick="saveLogEdit(true)">終了</button>
-      <button class="btn-action btn-modal-save" onclick="saveLogEdit(false)">保存</button
+      <button class="btn-action btn-modal-save" onclick="saveLogEdit(false)">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_CATS = [
+    { id: 'c1', name: 'Sleep💤', icon: '🛏', color: 'rgba(99, 102, 241, 0.22)' },
+    { id: 'c2', name: 'Power Nap💤', icon: '🔋', color: 'rgba(99, 102, 241, 0.22)' },
+    { id: 'c3', name: 'ストレッチ', icon: '🧘', color: 'rgba(234, 179, 8, 0.22)' },
+    { id: 'c4', name: '身支度等', icon: '🪞', color: 'rgba(56, 189, 248, 0.22)' },
+    { id: 'c5', name: 'BM', icon: '🚽', color: 'rgba(148, 163, 184, 0.22)' },
+    { id: 'c6', name: '風呂🛁', icon: '🛀', color: 'rgba(34, 211, 238, 0.22)' },
+    { id: 'c7', name: '読書📖', icon: '📚', color: 'rgba(180, 83, 9, 0.25)' },
+    { id: 'c8', name: '自己啓発', icon: '🌱', color: 'rgba(132, 204, 22, 0.22)' },
+    { id: 'c9', name: 'Tech Work', icon: '🖥', color: 'rgba(30, 41, 59, 0.7)' },
+    { id: 'c10', name: 'Trade📈', icon: '💹', color: 'rgba(22, 101, 52, 0.35)' },
+    { id: 'c11', name: 'Coffee', icon: '☕', color: 'rgba(120, 53, 15, 0.3)' },
+    { id: 'c12', name: '抹茶', icon: '🍵', color: 'rgba(22, 101, 52, 0.3)' },
+    { id: 'c13', name: 'Work✅', icon: '🏢', color: 'rgba(15, 118, 110, 0.3)' },
+    { id: 'c14', name: '移動 →', icon: '🧭', color: 'rgba(71, 85, 105, 0.3)' },
+    { id: 'c15', name: '食事🍴', icon: '🍽', color: 'rgba(30, 64, 175, 0.25)' },
+    { id: 'c16', name: '食事🍴 (家族)', icon: '👥', color: 'rgba(76, 29, 149, 0.25)' },
+    { id: 'c17', name: '家事🧺', icon: '🏠', color: 'rgba(15, 76, 129, 0.25)' },
+    { id: 'c18', name: '掃除', icon: '🧹', color: 'rgba(55, 65, 81, 0.35)' },
+    { id: 'c19', name: 'アイロン', icon: '👔', color: 'rgba(30, 58, 138, 0.28)' },
+    { id: 'c20', name: '片付け', icon: '🗄', color: 'rgba(30, 41, 59, 0.6)' },
+    { id: 'c21', name: '試し・メンテ', icon: '🪮', color: 'rgba(51, 65, 85, 0.5)' },
+    { id: 'c22', name: '設定🔧', icon: '⚙', color: 'rgba(30, 41, 59, 0.6)' },
+    { id: 'c23', name: '買い物等🛍リアル', icon: '🛒', color: 'rgba(30, 64, 175, 0.25)' },
+    { id: 'c24', name: 'Net Shopping', icon: '📦', color: 'rgba(30, 64, 175, 0.25)' },
+    { id: 'c25', name: '開封✂️', icon: '📦', color: 'rgba(30, 64, 175, 0.25)' },
+    { id: 'c26', name: '病院等', icon: '🏥', color: 'rgba(30, 58, 138, 0.3)' },
+    { id: 'c27', name: 'Shooting', icon: '📷', color: 'rgba(19, 78, 74, 0.35)' },
+    { id: 'c_edit', name: '🖼️・🎬Editing', icon: '🛠️', color: 'rgba(19, 78, 74, 0.35)' },
+    { id: 'c28', name: '所用', icon: '📋', color: 'rgba(30, 41, 59, 0.6)' },
+    { id: 'c29', name: '所用 (家族)', icon: '👥', color: 'rgba(88, 28, 13
