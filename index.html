@@ -877,7 +877,7 @@
     return DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
   }
 
-  const CURRENT_VER = '2026_12_evernote_color_v82';
+  const CURRENT_VER = '2026_12_evernote_iphone_parity_v83';
   if (localStorage.getItem('ll_cats_ver') !== CURRENT_VER) {
     let savedCats = JSON.parse(localStorage.getItem('ll_cats') || '[]');
     savedCats = savedCats.map(c => {
@@ -2170,18 +2170,18 @@
     if (!currentReportData) return;
     const { titleStr, totalSecAll, totalPeriodHours, totalDaysCount, workActiveDaysCount, sortedStats } = currentReportData;
 
-    let html = `<div style="font-family: 'Meiryo', 'メイリオ', sans-serif !important; color: #f1f5f9;">`;
-    html += `<p style="font-size:24px;font-weight:bold;margin:0 0 4px 0; color: #ffffff;">ライフログ集計</p>`;
-    html += `<p style="font-size:16px;font-weight:bold;color:#38bdf8 !important;margin:0 0 12px 0;"><font color="#38bdf8">${titleStr}</font></p>`;
-    html += `<p style="font-size:16px;font-weight:bold;color:#ffffff;margin:0 0 4px 0;">総記録時間: <span style="color:#38bdf8 !important;"><font color="#38bdf8">${formatSecToJP(totalSecAll)}</font></span></p>`;
-    html += `<p style="font-size:13px;color:#94a3b8;margin:0 0 14px 0;">（対象期間の合計時間：${totalPeriodHours}時間 / ${totalDaysCount}日間）</p>`;
+    let html = `<div>`;
+    html += `<p style="font-size:24px;font-weight:bold;margin:0 0 4px 0;">ライフログ集計</p>`;
+    html += `<p style="font-size:16px;font-weight:bold;margin:0 0 12px 0;"><span style="color:#38bdf8;">${titleStr}</span></p>`;
+    html += `<p style="font-size:16px;font-weight:bold;margin:0 0 4px 0;">総記録時間: <span style="color:#38bdf8;">${formatSecToJP(totalSecAll)}</span></p>`;
+    html += `<p style="font-size:13px;margin:0 0 14px 0;">（対象期間の合計時間：${totalPeriodHours}時間 / ${totalDaysCount}日間）</p>`;
 
     if (reportChartInstance) {
       const chartBase64 = reportChartInstance.toBase64Image();
       html += `<p style="margin:0 0 16px 0;"><img src="${chartBase64}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
     }
 
-    html += `<p style="font-size:18px;font-weight:bold;margin:0 0 8px 0; color: #ffffff;">【カテゴリ別内訳】</p>`;
+    html += `<p style="font-size:18px;font-weight:bold;margin:0 0 8px 0;">【カテゴリ別内訳】</p>`;
     let plain = `ライフログ集計\n${titleStr}\n総記録時間: ${formatSecToJP(totalSecAll)}\n（対象期間の合計時間：${totalPeriodHours}時間 / ${totalDaysCount}日間）\n\n【カテゴリ別内訳】\n`;
 
     const avgTimeTargetNames = ['Sleep💤', 'Power Nap💤', 'ストレッチ', '読書📖', 'Trade📈'];
@@ -2196,23 +2196,23 @@
 
       if (avgTimeTargetNames.some(target => item.name.includes(target))) {
         const avgSec = item.sec / totalDaysCount;
-        extraHtml += ` <span style="color:#00ff7f !important;font-weight:bold;"><font color="#00ff7f">(1日平均: ${formatSecToJP(avgSec)})</font></span>`;
+        extraHtml += ` <span style="color:#00ff7f;font-weight:bold;">(1日平均: ${formatSecToJP(avgSec)})</span>`;
         extraPlain += ` (1日平均: ${formatSecToJP(avgSec)})`;
       } else if (item.name.includes('Work✅')) {
         const avgSecWork = item.sec / workActiveDaysCount;
-        extraHtml += ` <span style="color:#00ff7f !important;font-weight:bold;"><font color="#00ff7f">(稼働日平均: ${formatSecToJP(avgSecWork)} / 稼働日${workActiveDaysCount}日)</font></span>`;
+        extraHtml += ` <span style="color:#00ff7f;font-weight:bold;">(稼働日平均: ${formatSecToJP(avgSecWork)} / 稼働日${workActiveDaysCount}日)</span>`;
         extraPlain += ` (稼働日平均: ${formatSecToJP(avgSecWork)} / 稼働日${workActiveDaysCount}日)`;
       }
 
       if (countTargetNames.some(target => item.name.includes(target))) {
-        extraHtml += ` <span style="color:#ff6b81 !important;font-weight:bold;"><font color="#ff6b81">(${item.count}回)</font></span>`;
+        extraHtml += ` <span style="color:#ff6b81;font-weight:bold;">(${item.count}回)</span>`;
         extraPlain += ` (${item.count}回)`;
       }
 
-      const lineHtml = `${item.icon} <span style="color:#ffffff;">${item.name}</span> ―― <span style="color:#38bdf8 !important;font-weight:bold;"><font color="#38bdf8">${formatSecToJP(item.sec)}</font></span> <span style="color:${catColor} !important;font-weight:bold;"><font color="${catColor}">（${ratio}%）</font></span>${extraHtml}`;
+      const lineHtml = `${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${catColor};font-weight:bold;">（${ratio}%）</span>${extraHtml}`;
       const linePlain = `${item.icon} ${item.name} ―― ${formatSecToJP(item.sec)}（${ratio}%）${extraPlain}`;
 
-      html += `<p style="font-size:15px;margin:0 0 4px 0; color: #f1f5f9;">${lineHtml}</p>`;
+      html += `<p style="font-size:15px;margin:0 0 4px 0;">${lineHtml}</p>`;
       
       if (item.name.includes('移動 →') || item.name.includes('身支度等')) {
         let allDetails = [];
@@ -2318,11 +2318,8 @@
 
     const tl = [...morningSleeps, ...otherLogs, ...nightSleeps];
 
-    const FONT_STYLE = "font-family: 'Meiryo', 'メイリオ', 'Hiragino Sans', sans-serif !important;";
-    const TIME_COLOR_STYLE = "color: #38bdf8 !important; font-weight: bold;";
-
-    let html = `<div style="${FONT_STYLE} color: #f1f5f9;">`;
-    html += `<p style="font-size:24px;font-weight:bold;margin:0 0 16px 0; color: #ffffff; ${FONT_STYLE}">${dateTitle}</p>`;
+    let html = `<div>`;
+    html += `<p style="font-size:24px;font-weight:bold;margin:0 0 16px 0;">${dateTitle}</p>`;
     let plain = `${dateTitle}\n\n`;
 
     for (let index = 0; index < tl.length; index++) {
@@ -2330,27 +2327,27 @@
       const end = l.endAt || new Date().toISOString();
       const totalSec = Math.max(0, Math.floor((new Date(end) - new Date(l.startAt)) / 1000));
       const durText = formatSecToJP(totalSec);
-      const timeRangePlain = `${formatTimeSingleDigit(l.startAt)} - ${formatTimeSingleDigit(end)} (${durText})`;
-      const tr = `<span style="${TIME_COLOR_STYLE}"><font color="#38bdf8">${formatTimeSingleDigit(l.startAt)} - ${formatTimeSingleDigit(end)} (${durText})</font></span>`;
+      const timeRangeText = `${formatTimeSingleDigit(l.startAt)} - ${formatTimeSingleDigit(end)} (${durText})`;
+      const tr = `<span style="color:#38bdf8;font-weight:bold;">${timeRangeText}</span>`;
       const p = l.photos || (l.photo ? [l.photo] : []);
       const iconPng = emojiToPngDataUrl(l.icon);
       
       let logHtml = `
-        <div style="margin:0;padding:0;${FONT_STYLE}">
+        <div style="margin:0;padding:0;">
           <p style="line-height:1;margin:0 0 4px 0;">
             <img src="${iconPng}" width="44" height="44" style="width:44px;height:44px;vertical-align:middle;display:inline-block;" alt="${l.icon}">
           </p>
-          <p style="font-size:20px;font-weight:bold;line-height:1.3;margin:0;padding:0;color:#ffffff;${FONT_STYLE}">${l.name}</p>
-          <p style="font-size:15px;${TIME_COLOR_STYLE}line-height:1.3;margin:0;padding:0;${FONT_STYLE}">${tr}</p>
+          <p style="font-size:20px;font-weight:bold;line-height:1.3;margin:0;padding:0;">${l.name}</p>
+          <p style="font-size:15px;line-height:1.3;margin:0;padding:0;">${tr}</p>
       `;
-      plain += `${l.icon}\n${l.name}\n${timeRangePlain}\n`;
+      plain += `${l.icon}\n${l.name}\n${timeRangeText}\n`;
 
       if (l.memo && l.memo.trim() !== '') {
         logHtml += `<p style="margin:0;padding:0;"><br></p>`;
         const memoLines = l.memo.split('\n');
         memoLines.forEach(line => {
           const sanitizedLine = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-          logHtml += `<p style="font-size:15px;line-height:1.45;margin:0;padding:0;color:#f1f5f9;${FONT_STYLE}">${sanitizedLine === '' ? '<br>' : sanitizedLine}</p>`;
+          logHtml += `<p style="font-size:15px;line-height:1.45;margin:0;padding:0;">${sanitizedLine === '' ? '<br>' : sanitizedLine}</p>`;
         });
         plain += `\n${l.memo}\n`;
       }
