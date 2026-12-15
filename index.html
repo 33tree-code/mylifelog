@@ -620,6 +620,13 @@
     return `${y}-${m}-${day}`;
   }
 
+  function formatDateCompactLocal(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+  }
+
   function formatDateWithDay(d) {
     const days = ['日', '月', '火', '水', '木', '金', '土'];
     const y = d.getFullYear();
@@ -629,7 +636,7 @@
     return `${y}/${m}/${day}(${w})`;
   }
 
-  const CURRENT_VER = '2026_12_pwa_sw_v85_order_fixed';
+  const CURRENT_VER = '2026_12_pwa_sw_v85_jst_photos';
   let cats = DEFAULT_CATS.slice();
   try {
     if (localStorage.getItem('ll_cats_ver') !== CURRENT_VER) {
@@ -1572,33 +1579,58 @@
   }
 
   async function exportEvernoteByDate(dateStringYMD) {
+    if (!dateStringYMD) return;
     const [y, m, d] = dateStringYMD.split('/').map(Number);
+    if (!y || !m || !d) return;
     const targetDate = new Date(y, m - 1, d);
     const days = ['日', '月', '火', '水', '木', '金', '土'];
     const dateTitle = `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}(${days[targetDate.getDay()]})のログ`;
     const dayStart = new Date(y, m - 1, d, 0, 0, 0);
     const dayEnd = new Date(y, m - 1, d, 23, 59, 59);
-    const matched = logs.filter(l => l && new Date(l.startAt) <= dayEnd && new Date(l.endAt || Date.now()) >= dayStart).sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+    const matched = logs
+      .filter(l => l && new Date(l.startAt) <= dayEnd && new Date(l.endAt || Date.now()) >= dayStart)
+      .sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
     if (matched.length === 0) { alert(`指定日（${dateTitle}）の記録はありません`); return; }
+
     let html = `<div><p style="font-size:24px;font-weight:bold;margin:0 0 16px 0;">${dateTitle}</p>`;
     let plain = `${dateTitle}\n\n`;
+
     matched.forEach((l, index) => {
       const end = l.endAt || new Date().toISOString();
       const durText = formatSecToJP(Math.max(0, Math.floor((new Date(end) - new Date(l.startAt)) / 1000)));
       const timeRangeText = `${formatTimeSingleDigit(l.startAt)} - ${formatTimeSingleDigit(end)} (${durText})`;
       const iconPng = emojiToPngDataUrl(l.icon);
-      html += `<div style="margin:0;padding:0;"><p style="line-height:1;margin:0 0 4px 0;"><img src="${iconPng}" width="44" height="44" style="width:44px;height:44px;" alt="${l.icon}"></p><p style="font-size:20px;font-weight:bold;margin:0;">${l.name}</p><p style="font-size:15px;margin:0;"><span style="color:#38bdf8;font-weight:bold;">${timeRangeText}</span></p>`;
+      const photos = Array.isArray(l.photos) ? l.photos : (l.photo ? [l.photo] : []);
+
+      html += `<div style="margin:0;padding:0;"><p style="line-height:1;margin:0 0 4px 0;"><img src="${iconPng}" width="44" height="44" style="width:44px;height:44px;vertical-align:middle;display:inline-block;" alt="${l.icon}"></p><p style="font-size:20px;font-weight:bold;line-height:1.3;margin:0;padding:0;">${l.name}</p><p style="font-size:15px;line-height:1.3;margin:0;padding:0;"><span style="color:#38bdf8;font-weight:bold;">${timeRangeText}</span></p>`;
       plain += `${l.icon}\n${l.name}\n${timeRangeText}\n`;
-      if (l.memo && l.memo.trim()) {
-        html += `<p style="margin:6px 0 0 0;font-size:15px;">${l.memo.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`;
+
+      if (l.memo && l.memo.trim() !== '') {
+        html += `<p style="margin:0;padding:0;"><br></p>`;
+        const memoLines = l.memo.split('\n');
+        memoLines.forEach(line => {
+          const sanitizedLine = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          html += `<p style="font-size:15px;line-height:1.45;margin:0;padding:0;">${sanitizedLine === '' ? '<br>' : sanitizedLine}</p>`;
+        });
         plain += `\n${l.memo}\n`;
       }
+
+      if (photos.length > 0) {
+        photos.forEach(photoSrc => {
+          html += `<p style="margin:8px 0 0 0;padding:0;"><img src="${photoSrc}" style="max-width:100%;height:auto;display:block;" /></p>`;
+        });
+      }
+
       html += `</div>`;
-      if (index < matched.length - 1) { html += `<p><br></p>`; plain += `\n`; }
+      if (index < matched.length - 1) {
+        html += `<p style="margin:0;padding:0;"><br></p>`;
+        plain += `\n`;
+      }
     });
+
     html += `</div>`;
     const ok = await copyToClipboard(html, plain);
-    alert(ok ? `【${dateTitle}】をコピーしました！` : 'クリップボードへのコピーに失敗しました。');
+    alert(ok ? `【${dateTitle}】をコピーしました！\nEvernoteに貼り付けてください。` : 'クリップボードへのコピーに失敗しました。');
   }
 
   function triggerStandardDownload(blob, filename) {
@@ -1610,9 +1642,10 @@
   }
 
   async function exportBackupDataAll() {
-    const nowStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const now = new Date();
+    const nowStr = formatDateCompactLocal(now);
     const filename = `lifelog_backup_all_${nowStr}.json`;
-    const blob = new Blob([JSON.stringify({ cats, logs, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ cats, logs, exportedAt: now.toISOString() }, null, 2)], { type: 'application/json' });
     if (typeof File !== 'undefined' && navigator.share) {
       try {
         const file = new File([blob], filename, { type: 'application/json' });
