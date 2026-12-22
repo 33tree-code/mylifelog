@@ -1561,17 +1561,87 @@
 
   async function exportReportToEvernote() {
     if (!currentReportData) return;
-    const { titleStr, totalSecAll, totalPeriodHours, totalDaysCount, workActiveDaysCount, sortedStats } = currentReportData;
-    let html = `<div><p style="font-size:24px;font-weight:bold;margin:0 0 4px 0;">ライフログ集計</p><p style="font-size:16px;font-weight:bold;margin:0 0 12px 0;"><span style="color:#38bdf8;">${titleStr}</span></p><p style="font-size:16px;font-weight:bold;margin:0 0 4px 0;">総記録時間: <span style="color:#38bdf8;">${formatSecToJP(totalSecAll)}</span></p><p style="font-size:13px;margin:0 0 14px 0;">（対象期間の合計時間：${totalPeriodHours}時間 / ${totalDaysCount}日間）</p>`;
-    if (reportChartInstance) html += `<p style="margin:0 0 16px 0;"><img src="${reportChartInstance.toBase64Image()}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
+    const {
+      titleStr,
+      startDate,
+      endDate,
+      totalSecAll,
+      totalPeriodHours,
+      totalDaysCount,
+      workActiveDaysCount,
+      sortedStats
+    } = currentReportData;
+
+    const avgTimeTargetNames = ['Sleep💤', 'Power Nap💤', 'ストレッチ', '読書📖', 'Trade📈'];
+    const countTargetNames = [
+      '筋トレ💪', 'Running👟', 'Walking', 'ゴルフ練習', 'Golf🏌️ラウンド',
+      '飲み会🍻仕事関連', '飲み会🍻Private', '🍌', 'Coffee', '抹茶', 'BM'
+    ];
+
+    let html = `<div>`
+      + `<p style="font-size:24px;font-weight:bold;margin:0 0 4px 0;">ライフログ集計</p>`
+      + `<p style="font-size:16px;font-weight:bold;margin:0 0 12px 0;"><span style="color:#38bdf8;">${titleStr}</span></p>`
+      + `<p style="font-size:16px;font-weight:bold;margin:0 0 4px 0;">総記録時間: <span style="color:#38bdf8;">${formatSecToJP(totalSecAll)}</span></p>`
+      + `<p style="font-size:13px;margin:0 0 14px 0;">（対象期間の合計時間：${totalPeriodHours}時間 / ${totalDaysCount}日間）</p>`;
+
+    if (reportChartInstance) {
+      html += `<p style="margin:0 0 16px 0;"><img src="${reportChartInstance.toBase64Image()}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
+    }
+
     html += `<p style="font-size:18px;font-weight:bold;margin:0 0 8px 0;">【カテゴリ別内訳】</p>`;
     let plain = `ライフログ集計\n${titleStr}\n総記録時間: ${formatSecToJP(totalSecAll)}\n\n【カテゴリ別内訳】\n`;
+
     sortedStats.forEach((item, idx) => {
       const ratio = totalSecAll > 0 ? ((item.sec / totalSecAll) * 100).toFixed(1) : 0;
       const catColor = getCategoryColor(item.name, idx);
-      html += `<p style="font-size:15px;margin:0 0 4px 0;">${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${catColor};font-weight:bold;">（${ratio}%）</span></p>`;
-      plain += `${item.icon} ${item.name} ―― ${formatSecToJP(item.sec)}（${ratio}%）\n`;
+      const badges = [];
+
+      if (avgTimeTargetNames.some(t => item.name.includes(t))) {
+        badges.push({
+          text: `(1日平均: ${formatSecToJP(item.sec / totalDaysCount)})`,
+          color: '#00ff7f'
+        });
+      } else if (item.name.includes('Work✅')) {
+        badges.push({
+          text: `(稼働日平均: ${formatSecToJP(item.sec / workActiveDaysCount)} / 稼働日${workActiveDaysCount}日)`,
+          color: '#00ff7f'
+        });
+      }
+
+      if (countTargetNames.some(t => item.name.includes(t))) {
+        badges.push({
+          text: `(${item.count}回)`,
+          color: '#f472b6'
+        });
+      }
+
+      const badgeHtml = badges
+        .map(b => ` <span style="color:${b.color};font-weight:bold;">${b.text}</span>`)
+        .join('');
+      const badgePlain = badges.map(b => ` ${b.text}`).join('');
+
+      html += `<p style="font-size:15px;margin:0 0 4px 0;">${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${catColor};font-weight:bold;">（${ratio}%）</span>${badgeHtml}</p>`;
+      plain += `${item.icon} ${item.name} ―― ${formatSecToJP(item.sec)}（${ratio}%）${badgePlain}\n`;
+
+      if (item.name && (item.name.includes('移動 →') || item.name.includes('身支度等'))) {
+        const dedupList = [];
+        logs.forEach(l => {
+          if (!l || !l.endAt || l.name !== item.name) return;
+          const start = new Date(l.startAt);
+          const end = new Date(l.endAt);
+          if (end < startDate || start > endDate) return;
+          getDeductionDetailsForLog(l, startDate, endDate).forEach(entry => {
+            dedupList.push(entry);
+          });
+        });
+        if (dedupList.length > 0) {
+          const dedupText = `※重複ログ・${dedupList.join('・')}`;
+          html += `<p style="font-size:13px;color:#94a3b8;margin:0 0 8px 18px;">${dedupText}</p>`;
+          plain += `  ${dedupText}\n`;
+        }
+      }
     });
+
     html += `</div>`;
     const ok = await copyToClipboard(html, plain);
     alert(ok ? `【ライフログ集計 / ${titleStr}】をコピーしました！` : 'クリップボードへのコピーに失敗しました。');
