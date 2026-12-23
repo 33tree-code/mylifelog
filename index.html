@@ -274,6 +274,13 @@
   .cleanup-box { margin-top: 6px; padding: 10px; background: #0c1320; border-radius: 8px; border: 1px solid rgba(217, 83, 140, 0.45); display: flex; flex-direction: column; gap: 8px; }
   .cleanup-preview { font-size: 0.76rem; color: #f8fafc; background: #131d31; border: 1px solid var(--border); border-radius: 6px; padding: 8px; line-height: 1.45; }
   .cleanup-note { font-size: 0.68rem; color: var(--text-sub); line-height: 1.35; }
+
+  /* 重複ログの日別整列表示（同日改行時に左端を揃える） */
+  .dedup-block { font-size: 0.72rem; color: #94a3b8; padding-left: 12px; line-height: 1.45; }
+  .dedup-header { margin-bottom: 2px; }
+  .dedup-day-row { display: flex; align-items: flex-start; padding-left: 14px; }
+  .dedup-date-col { flex: 0 0 64px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .dedup-items-col { flex: 1; min-width: 0; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -636,6 +643,13 @@
     return `${y}/${m}/${day}(${w})`;
   }
 
+  function formatShortDateWithDay(d) {
+    const days = ['日', '月', '火', '水', '木', '金', '土'];
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${m}/${day}(${days[d.getDay()]})`;
+  }
+
   const CURRENT_VER = '2026_12_pwa_sw_v85_jst_photos';
   let cats = DEFAULT_CATS.slice();
   try {
@@ -915,10 +929,10 @@
       return;
     }
     const l = logs.find(x => x.id === editingLogId);
-    const isMovableOrPrep = l && l.name && (l.name.includes('移動 →') || l.name.includes('身支度等'));
+    const isPrep = l && l.name && l.name.includes('身支度等');
     let netSec = Math.max(0, Math.floor((end - start) / 1000));
     let deductionDetails = [];
-    if (isMovableOrPrep) {
+    if (isPrep) {
       logs.forEach(other => {
         if (other.id === editingLogId || !other.endAt) return;
         if (other.name && (other.name.includes('移動 →') || other.name.includes('身支度等'))) return;
@@ -1025,7 +1039,7 @@
     const effEnd = end > endDate ? endDate : end;
     let sec = Math.max(0, Math.floor((effEnd - effStart) / 1000));
     if (sec <= 0) return 0;
-    if (log.name && (log.name.includes('移動 →') || log.name.includes('身支度等'))) {
+    if (log.name && log.name.includes('身支度等')) {
       logs.forEach(other => {
         if (other.id === log.id || !other.endAt) return;
         if (other.name && (other.name.includes('移動 →') || other.name.includes('身支度等'))) return;
@@ -1036,23 +1050,55 @@
     return Math.max(0, sec);
   }
 
-  function getDeductionDetailsForLog(targetLog, startDate, endDate) {
-    if (!targetLog.name || (!targetLog.name.includes('移動 →') && !targetLog.name.includes('身支度等'))) return [];
-    const start = new Date(targetLog.startAt);
-    const end = targetLog.endAt ? new Date(targetLog.endAt) : new Date();
-    const effStart = start < startDate ? startDate : start;
-    const effEnd = end > endDate ? endDate : end;
-    let details = [];
-    logs.forEach(other => {
-      if (other.id === targetLog.id || !other.endAt) return;
-      if (other.name && (other.name.includes('移動 →') || other.name.includes('身支度等'))) return;
-      const overlapSec = Math.max(0, Math.floor((Math.min(effEnd, new Date(other.endAt)) - Math.max(effStart, new Date(other.startAt))) / 1000));
-      if (overlapSec >= 120) {
+  /**
+   * 対象カテゴリ（身支度等 / 移動 →）と2分以上重複した完了済みログを日付ごとに整理して返す
+   * 戻り値: [{ dateKey: 'YYYY-MM-DD', dateLabel: 'MM/DD(曜)', items: ['BM 9分', ...], totalMin: 30 }, ...]
+   */
+  function getOverlapDetailsByDate(categoryName, startDate, endDate) {
+    const isPrep = categoryName && categoryName.includes('身支度等');
+    const isMove = categoryName && categoryName.includes('移動 →');
+    if (!isPrep && !isMove) return [];
+
+    const byDate = {};
+
+    logs.forEach(targetLog => {
+      if (!targetLog || !targetLog.endAt || targetLog.name !== categoryName) return;
+      const tStart = new Date(targetLog.startAt);
+      const tEnd = new Date(targetLog.endAt);
+      if (tEnd < startDate || tStart > endDate) return;
+
+      const effStart = tStart < startDate ? startDate : tStart;
+      const effEnd = tEnd > endDate ? endDate : tEnd;
+
+      logs.forEach(other => {
+        if (!other || other.id === targetLog.id || !other.endAt) return;
+        if (other.name && (other.name.includes('移動 →') || other.name.includes('身支度等'))) return;
+
+        const oStart = new Date(other.startAt);
+        const oEnd = new Date(other.endAt);
+        const ovStart = new Date(Math.max(effStart, oStart));
+        const ovEnd = new Date(Math.min(effEnd, oEnd));
+        const overlapSec = Math.max(0, Math.floor((ovEnd - ovStart) / 1000));
+        if (overlapSec < 120) return;
+
         const min = Math.round(overlapSec / 60);
-        if (min > 0) details.push(`${other.name} ${min}分`);
-      }
+        if (min <= 0) return;
+
+        const dateKey = dateInputFormat(ovStart);
+        if (!byDate[dateKey]) {
+          byDate[dateKey] = {
+            dateKey,
+            dateLabel: formatShortDateWithDay(ovStart),
+            items: [],
+            totalMin: 0
+          };
+        }
+        byDate[dateKey].items.push(`${other.name} ${min}分`);
+        byDate[dateKey].totalMin += min;
+      });
     });
-    return details;
+
+    return Object.values(byDate).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
   }
 
   function openReportModal(mode, param1, param2) {
@@ -1124,7 +1170,25 @@
         if (countTargetNames.some(target => item.name.includes(target))) {
           badgesHtml += `<span style="font-size:0.73rem;color:#f472b6;background:rgba(244,114,182,0.12);padding:1px 5px;border-radius:4px;white-space:nowrap;font-weight:bold;">${item.count}回</span>`;
         }
-        return `<div style="background:#0b1120;padding:9px 10px;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;"><span style="font-size:1.1rem;flex-shrink:0;">${item.icon}</span><span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;flex:1;">${item.name}</span></div><div style="text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;"><span style="font-weight:800;color:#38bdf8;">${formatSecToJP(item.sec)}</span><span style="font-size:0.75rem;color:${catColor};margin-left:4px;font-weight:bold;">(${ratio}%)</span></div></div>${badgesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:1px;">${badgesHtml}</div>` : ''}</div>`;
+
+        let dedupHtml = '';
+        const isPrep = item.name && item.name.includes('身支度等');
+        const isMove = item.name && item.name.includes('移動 →');
+        if (isPrep || isMove) {
+          const dayGroups = getOverlapDetailsByDate(item.name, startDate, endDate);
+          if (dayGroups.length > 0) {
+            const headerLabel = isPrep
+              ? '※重複ログ（身支度ログからは重複時間控除）'
+              : '※重複ログ（複数ログ時間をWカウント）';
+            const rowsHtml = dayGroups.map(g => {
+              const itemsText = g.items.join('、') + (isMove ? `（計 ${g.totalMin}分）` : '');
+              return `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${itemsText}</span></div>`;
+            }).join('');
+            dedupHtml = `<div class="dedup-block"><div class="dedup-header">${headerLabel}</div>${rowsHtml}</div>`;
+          }
+        }
+
+        return `<div style="background:#0b1120;padding:9px 10px;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;"><span style="font-size:1.1rem;flex-shrink:0;">${item.icon}</span><span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;flex:1;">${item.name}</span></div><div style="text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;"><span style="font-weight:800;color:#38bdf8;">${formatSecToJP(item.sec)}</span><span style="font-size:0.75rem;color:${catColor};margin-left:4px;font-weight:bold;">(${ratio}%)</span></div></div>${badgesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:1px;">${badgesHtml}</div>` : ''}${dedupHtml}</div>`;
       }).join('');
     }
     document.getElementById('reportModal').style.display = 'flex';
@@ -1585,10 +1649,11 @@
       + `<p style="font-size:13px;margin:0 0 14px 0;">（対象期間の合計時間：${totalPeriodHours}時間 / ${totalDaysCount}日間）</p>`;
 
     if (reportChartInstance) {
-      html += `<p style="margin:0 0 16px 0;"><img src="${reportChartInstance.toBase64Image()}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
+      html += `<p style="margin:0;"><img src="${reportChartInstance.toBase64Image()}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
+      html += `<p style="margin:0;"><br></p>`;
     }
 
-    html += `<p style="font-size:18px;font-weight:bold;margin:0 0 8px 0;">【カテゴリ別内訳】</p>`;
+    html += `<p style="font-size:18px;font-weight:bold;margin:0;">【カテゴリ別内訳】</p>`;
     let plain = `ライフログ集計\n${titleStr}\n総記録時間: ${formatSecToJP(totalSecAll)}\n\n【カテゴリ別内訳】\n`;
 
     sortedStats.forEach((item, idx) => {
@@ -1620,24 +1685,25 @@
         .join('');
       const badgePlain = badges.map(b => ` ${b.text}`).join('');
 
-      html += `<p style="font-size:15px;margin:0 0 4px 0;">${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${catColor};font-weight:bold;">（${ratio}%）</span>${badgeHtml}</p>`;
+      html += `<p style="font-size:15px;margin:0 0 2px 0;">${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${catColor};font-weight:bold;">（${ratio}%）</span>${badgeHtml}</p>`;
       plain += `${item.icon} ${item.name} ―― ${formatSecToJP(item.sec)}（${ratio}%）${badgePlain}\n`;
 
-      if (item.name && (item.name.includes('移動 →') || item.name.includes('身支度等'))) {
-        const dedupList = [];
-        logs.forEach(l => {
-          if (!l || !l.endAt || l.name !== item.name) return;
-          const start = new Date(l.startAt);
-          const end = new Date(l.endAt);
-          if (end < startDate || start > endDate) return;
-          getDeductionDetailsForLog(l, startDate, endDate).forEach(entry => {
-            dedupList.push(entry);
+      const isPrep = item.name && item.name.includes('身支度等');
+      const isMove = item.name && item.name.includes('移動 →');
+      if (isPrep || isMove) {
+        const dayGroups = getOverlapDetailsByDate(item.name, startDate, endDate);
+        if (dayGroups.length > 0) {
+          const headerText = isPrep
+            ? '※重複ログ（身支度ログからは重複時間控除）'
+            : '※重複ログ（複数ログ時間をWカウント）';
+          html += `<p style="font-size:13px;color:#94a3b8;margin:0 0 0 12px;">${headerText}</p>`;
+          plain += `  ${headerText}\n`;
+
+          dayGroups.forEach(g => {
+            const itemsText = g.items.join('、') + (isMove ? `（計 ${g.totalMin}分）` : '');
+            html += `<div style="display:flex;align-items:flex-start;font-size:13px;color:#94a3b8;margin:0 0 0 26px;line-height:1.45;"><span style="display:inline-block;width:72px;flex:0 0 72px;white-space:nowrap;">${g.dateLabel}</span><span style="flex:1;">${itemsText}</span></div>`;
+            plain += `  ${g.dateLabel} ${itemsText}\n`;
           });
-        });
-        if (dedupList.length > 0) {
-          const dedupText = `※重複ログ・${dedupList.join('・')}`;
-          html += `<p style="font-size:13px;color:#94a3b8;margin:0 0 8px 18px;">${dedupText}</p>`;
-          plain += `  ${dedupText}\n`;
         }
       }
     });
