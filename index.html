@@ -1659,7 +1659,6 @@
     if (reportChartInstance) {
       html += `<p style="margin:0;"><img src="${reportChartInstance.toBase64Image()}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
       html += `<p style="margin:0;"><br></p>`;
-      html += `<p style="margin:0;"><br></p>`;
     }
 
     html += `<p style="font-size:18px;font-weight:bold;margin:0;">【カテゴリ別内訳】</p>`;
@@ -1705,12 +1704,12 @@
           const headerText = isPrep
             ? '※重複ログ（身支度ログからは重複時間控除）'
             : '※重複ログ（複数ログ時間をWカウント）';
-          html += `<p style="font-size:13px;color:#94a3b8;margin:0 0 0 12px;">${headerText}</p>`;
+          html += `<p style="font-size:13px;margin:0;"><span style="color:#94a3b8;"> ${headerText}</span></p>`;
           plain += `  ${headerText}\n`;
 
           dayGroups.forEach(g => {
             const itemsText = g.items.join('、') + (isMove ? `（計 ${g.totalMin}分）` : '');
-            html += `<div style="display:flex;align-items:flex-start;font-size:13px;color:#94a3b8;margin:0 0 0 26px;line-height:1.45;"><span style="display:inline-block;width:72px;flex:0 0 72px;white-space:nowrap;">${g.dateLabel}</span><span style="flex:1;">${itemsText}</span></div>`;
+            html += `<p style="font-size:13px;margin:0;line-height:1.45;"><span style="color:#94a3b8;">  ${g.dateLabel} ${itemsText}</span></p>`;
             plain += `  ${g.dateLabel} ${itemsText}\n`;
           });
         }
