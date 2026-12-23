@@ -275,7 +275,6 @@
   .cleanup-preview { font-size: 0.76rem; color: #f8fafc; background: #131d31; border: 1px solid var(--border); border-radius: 6px; padding: 8px; line-height: 1.45; }
   .cleanup-note { font-size: 0.68rem; color: var(--text-sub); line-height: 1.35; }
 
-  /* 重複ログの日別整列表示（同日改行時に左端を揃える） */
   .dedup-block { font-size: 0.72rem; color: #94a3b8; padding-left: 12px; line-height: 1.45; }
   .dedup-header { margin-bottom: 2px; }
   .dedup-day-row { display: flex; align-items: flex-start; padding-left: 14px; }
@@ -601,6 +600,19 @@
       if (name && name.includes(key)) return SPECIFIC_COLORS[key];
     }
     return DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
+  }
+
+  function getRatioColor(name, index) {
+    if (name && (name.includes('Sleep💤') || name.includes('身支度等') || name.includes('移動 →') || name.includes('食事🍴') || name.includes('Tech Work') || name.includes('風呂🛁') || name.includes('Coffee') || name.includes('Power Nap💤') || name.includes('Social👥') || name.includes('BM') || name.includes('買い物等🛍リアル') || name.includes('設定🔧') || name.includes('試し・メンテ') || name.includes('病院等') || name.includes('Net Shopping'))) {
+      return '#38bdf8';
+    }
+    if (name && (name.includes('Work✅') || name.includes('Golf🏌️ラウンド') || name.includes('ゴルフ練習') || name.includes('Trade📈'))) {
+      return '#00ff7f';
+    }
+    if (name && (name.includes('ストレッチ') || name.includes('飲み会🍻仕事関連') || name.includes('読書📖') || name.includes('筋トレ💪') || name.includes('Running👟'))) {
+      return '#f472b6';
+    }
+    return getCategoryColor(name, index);
   }
 
   function getYesterdayStr() {
@@ -1050,10 +1062,6 @@
     return Math.max(0, sec);
   }
 
-  /**
-   * 対象カテゴリ（身支度等 / 移動 →）と2分以上重複した完了済みログを日付ごとに整理して返す
-   * 戻り値: [{ dateKey: 'YYYY-MM-DD', dateLabel: 'MM/DD(曜)', items: ['BM 9分', ...], totalMin: 30 }, ...]
-   */
   function getOverlapDetailsByDate(categoryName, startDate, endDate) {
     const isPrep = categoryName && categoryName.includes('身支度等');
     const isMove = categoryName && categoryName.includes('移動 →');
@@ -1160,7 +1168,7 @@
       const countTargetNames = ['筋トレ💪', 'Running👟', 'Walking', 'ゴルフ練習', 'Golf🏌️ラウンド', '飲み会🍻仕事関連', '飲み会🍻Private', '🍌', 'Coffee', '抹茶', 'BM'];
       rankContainer.innerHTML = sortedStats.map((item, idx) => {
         const ratio = totalSecAll > 0 ? ((item.sec / totalSecAll) * 100).toFixed(1) : 0;
-        const catColor = getCategoryColor(item.name, idx);
+        const ratioColor = getRatioColor(item.name, idx);
         let badgesHtml = '';
         if (avgTimeTargetNames.some(target => item.name.includes(target))) {
           badgesHtml += `<span style="font-size:0.73rem;color:#00ff7f;background:rgba(0,255,127,0.12);padding:1px 5px;border-radius:4px;white-space:nowrap;font-weight:bold;">1日平均: ${formatSecToJP(item.sec / totalDaysCount)}</span>`;
@@ -1188,7 +1196,7 @@
           }
         }
 
-        return `<div style="background:#0b1120;padding:9px 10px;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;"><span style="font-size:1.1rem;flex-shrink:0;">${item.icon}</span><span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;flex:1;">${item.name}</span></div><div style="text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;"><span style="font-weight:800;color:#38bdf8;">${formatSecToJP(item.sec)}</span><span style="font-size:0.75rem;color:${catColor};margin-left:4px;font-weight:bold;">(${ratio}%)</span></div></div>${badgesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:1px;">${badgesHtml}</div>` : ''}${dedupHtml}</div>`;
+        return `<div style="background:#0b1120;padding:9px 10px;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;"><span style="font-size:1.1rem;flex-shrink:0;">${item.icon}</span><span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;flex:1;">${item.name}</span></div><div style="text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;"><span style="font-weight:800;color:#38bdf8;">${formatSecToJP(item.sec)}</span><span style="font-size:0.75rem;color:${ratioColor};margin-left:4px;font-weight:bold;">(${ratio}%)</span></div></div>${badgesHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:1px;">${badgesHtml}</div>` : ''}${dedupHtml}</div>`;
       }).join('');
     }
     document.getElementById('reportModal').style.display = 'flex';
@@ -1651,6 +1659,7 @@
     if (reportChartInstance) {
       html += `<p style="margin:0;"><img src="${reportChartInstance.toBase64Image()}" width="320" style="max-width:320px;width:100%;height:auto;display:block;" /></p>`;
       html += `<p style="margin:0;"><br></p>`;
+      html += `<p style="margin:0;"><br></p>`;
     }
 
     html += `<p style="font-size:18px;font-weight:bold;margin:0;">【カテゴリ別内訳】</p>`;
@@ -1658,7 +1667,7 @@
 
     sortedStats.forEach((item, idx) => {
       const ratio = totalSecAll > 0 ? ((item.sec / totalSecAll) * 100).toFixed(1) : 0;
-      const catColor = getCategoryColor(item.name, idx);
+      const ratioColor = getRatioColor(item.name, idx);
       const badges = [];
 
       if (avgTimeTargetNames.some(t => item.name.includes(t))) {
@@ -1685,7 +1694,7 @@
         .join('');
       const badgePlain = badges.map(b => ` ${b.text}`).join('');
 
-      html += `<p style="font-size:15px;margin:0 0 2px 0;">${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${catColor};font-weight:bold;">（${ratio}%）</span>${badgeHtml}</p>`;
+      html += `<p style="font-size:15px;margin:0 0 2px 0;">${item.icon} <span>${item.name}</span> ―― <span style="color:#38bdf8;font-weight:bold;">${formatSecToJP(item.sec)}</span> <span style="color:${ratioColor};font-weight:bold;">（${ratio}%）</span>${badgeHtml}</p>`;
       plain += `${item.icon} ${item.name} ―― ${formatSecToJP(item.sec)}（${ratio}%）${badgePlain}\n`;
 
       const isPrep = item.name && item.name.includes('身支度等');
