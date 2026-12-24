@@ -275,8 +275,8 @@
   .cleanup-preview { font-size: 0.76rem; color: #f8fafc; background: #131d31; border: 1px solid var(--border); border-radius: 6px; padding: 8px; line-height: 1.45; }
   .cleanup-note { font-size: 0.68rem; color: var(--text-sub); line-height: 1.35; }
 
-  .dedup-block { font-size: 0.72rem; color: #94a3b8; padding-left: 12px; line-height: 1.45; }
-  .dedup-block.wcount { color: #ffe4e6; }
+  .dedup-block { font-size: 0.72rem; color: #64748b; padding-left: 12px; line-height: 1.45; }
+  .dedup-block.wcount { color: #fbcfe8; }
   .dedup-header { margin-bottom: 2px; }
   .dedup-day-row { display: flex; align-items: flex-start; padding-left: 14px; }
   .dedup-date-col { flex: 0 0 68px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1064,10 +1064,14 @@
     return Math.max(0, sec);
   }
 
+  function isWCountCategory(categoryName) {
+    return !!(categoryName && (categoryName.includes('移動 →') || categoryName.includes('風呂🛁')));
+  }
+
   function getOverlapDetailsByDate(categoryName, startDate, endDate) {
     const isPrep = categoryName && categoryName.includes('身支度等');
-    const isMove = categoryName && categoryName.includes('移動 →');
-    if (!isPrep && !isMove) return [];
+    const isWCount = isWCountCategory(categoryName);
+    if (!isPrep && !isWCount) return [];
 
     const byDate = {};
 
@@ -1082,7 +1086,8 @@
 
       logs.forEach(other => {
         if (!other || other.id === targetLog.id || !other.endAt) return;
-        if (other.name && (other.name.includes('移動 →') || other.name.includes('身支度等'))) return;
+        if (isPrep && other.name && (other.name.includes('移動 →') || other.name.includes('身支度等'))) return;
+        if (isWCount && other.name && (other.name === categoryName || other.name.includes('身支度等'))) return;
 
         const oStart = new Date(other.startAt);
         const oEnd = new Date(other.endAt);
@@ -1183,23 +1188,23 @@
 
         let dedupHtml = '';
         const isPrep = item.name && item.name.includes('身支度等');
-        const isMove = item.name && item.name.includes('移動 →');
-        if (isPrep || isMove) {
+        const isWCount = isWCountCategory(item.name);
+        if (isPrep || isWCount) {
           const dayGroups = getOverlapDetailsByDate(item.name, startDate, endDate);
           if (dayGroups.length > 0) {
             const headerLabel = isPrep
               ? '※重複ログ（身支度ログからは重複時間控除）'
               : '※重複ログ（重複ログ時間をWカウント）';
             const rowsHtml = dayGroups.map(g => {
-              if (isMove) {
-                const linesHtml = g.items.map(it => `<span class="dedup-item-line">${it}</span>`).join('')
-                  + `<span class="dedup-item-line">（計 ${g.totalMin}分）</span>`;
-                return `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${linesHtml}</span></div>`;
+              if (isWCount) {
+                const linesHtml = g.items.map(it => `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${it}</span></div>`).join('')
+                  + `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">（計 ${g.totalMin}分）</span></div>`;
+                return linesHtml;
               }
               const itemsText = g.items.join('、');
               return `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${itemsText}</span></div>`;
             }).join('');
-            dedupHtml = `<div class="dedup-block${isMove ? ' wcount' : ''}"><div class="dedup-header">${headerLabel}</div>${rowsHtml}</div>`;
+            dedupHtml = `<div class="dedup-block${isWCount ? ' wcount' : ''}"><div class="dedup-header">${headerLabel}</div>${rowsHtml}</div>`;
           }
         }
 
@@ -1691,29 +1696,24 @@
       plain += `${item.icon} ${item.name} ―― ${formatSecToJP(item.sec)}（${ratio}%）${badgePlain}\n`;
 
       const isPrep = item.name && item.name.includes('身支度等');
-      const isMove = item.name && item.name.includes('移動 →');
-      if (isPrep || isMove) {
+      const isWCount = isWCountCategory(item.name);
+      if (isPrep || isWCount) {
         const dayGroups = getOverlapDetailsByDate(item.name, startDate, endDate);
         if (dayGroups.length > 0) {
           const headerText = isPrep
             ? '※重複ログ（身支度ログからは重複時間控除）'
             : '※重複ログ（重複ログ時間をWカウント）';
-          const dedupColor = isMove ? '#fbcfe8' : '#94a3b8';
+          const dedupColor = isWCount ? '#fbcfe8' : '#64748b';
 
           html += `<p style="font-size:13px;margin:0 0 2px 0;padding-left:10px;line-height:1.45;"><span style="color:${dedupColor};">${headerText}</span></p>`;
           plain += `  ${headerText}\n`;
 
           dayGroups.forEach(g => {
-            if (isMove) {
+            if (isWCount) {
               const allLines = [...g.items, `（計 ${g.totalMin}分）`];
-              allLines.forEach((it, i) => {
-                if (i === 0) {
-                  html += `<p style="font-size:13px;margin:0;padding-left:16px;line-height:1.45;"><span style="color:${dedupColor};">${g.dateLabel} ${it}</span></p>`;
-                  plain += `  ${g.dateLabel} ${it}\n`;
-                } else {
-                  html += `<p style="font-size:13px;margin:0;padding-left:90px;line-height:1.45;"><span style="color:${dedupColor};">${it}</span></p>`;
-                  plain += `           ${it}\n`;
-                }
+              allLines.forEach(it => {
+                html += `<p style="font-size:13px;margin:0;padding-left:16px;line-height:1.45;"><span style="color:${dedupColor};">${g.dateLabel} ${it}</span></p>`;
+                plain += `  ${g.dateLabel} ${it}\n`;
               });
             } else {
               const itemsText = g.items.join('、');
