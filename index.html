@@ -276,7 +276,7 @@
   .cleanup-note { font-size: 0.68rem; color: var(--text-sub); line-height: 1.35; }
 
   .dedup-block { font-size: 0.72rem; color: #94a3b8; padding-left: 12px; line-height: 1.45; }
-  .dedup-block.wcount { color: #fbcfe8; }
+  .dedup-block.wcount { color: #ffd6e7; }
   .dedup-header { margin-bottom: 2px; }
   .dedup-day-row { display: flex; align-items: flex-start; padding-left: 14px; }
   .dedup-date-col { flex: 0 0 64px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -831,6 +831,10 @@
   }
 
   async function toggleLogById(catId) {
+    const c = cats.find(item => item.id === catId);
+    if (!c) return;
+    await toggleLog(c);
+    async function toggleLogById(catId) {
     const c = cats.find(item => item.id === catId);
     if (!c) return;
     await toggleLog(c);
@@ -1698,7 +1702,7 @@
           const headerText = isPrep
             ? '※重複ログ（身支度ログからは重複時間控除）'
             : '※重複ログ（複数ログ時間をWカウント）';
-          const dedupColor = isMove ? '#fbcfe8' : '#94a3b8';
+          const dedupColor = isMove ? '#ffd6e7' : '#94a3b8';
 
           html += `<p style="font-size:13px;margin:0;padding:0;"><span style="color:${dedupColor};"> ${headerText}</span></p>`;
           plain += `  ${headerText}\n`;
@@ -1710,11 +1714,11 @@
               html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">  ${g.dateLabel} ${firstItem}</span></p>`;
               plain += `  ${g.dateLabel} ${firstItem}\n`;
               restItems.forEach(it => {
-                html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">      ${it}</span></p>`;
+                html += `<p style="font-size:13px;margin:0;padding:0 0 0 64px;line-height:1.45;"><span style="color:${dedupColor};">  ${it}</span></p>`;
                 plain += `      ${it}\n`;
               });
               const totalLine = `（計 ${g.totalMin}分）`;
-              html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">      ${totalLine}</span></p>`;
+              html += `<p style="font-size:13px;margin:0;padding:0 0 0 64px;line-height:1.45;"><span style="color:${dedupColor};">  ${totalLine}</span></p>`;
               plain += `      ${totalLine}\n`;
             } else {
               const itemsText = g.items.join('、');
