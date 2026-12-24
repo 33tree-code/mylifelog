@@ -1698,21 +1698,26 @@
           const headerText = isPrep
             ? '※重複ログ（身支度ログからは重複時間控除）'
             : '※重複ログ（重複ログ時間をWカウント）';
-          const dedupColor = isMove ? '#ffe4e6' : '#94a3b8';
+          const dedupColor = isMove ? '#fbcfe8' : '#94a3b8';
 
-          html += `<p style="font-size:13px;margin:0;padding:0;"><span style="color:${dedupColor};"> ${headerText}</span></p>`;
+          html += `<p style="font-size:13px;margin:0 0 2px 0;padding-left:10px;line-height:1.45;"><span style="color:${dedupColor};">${headerText}</span></p>`;
           plain += `  ${headerText}\n`;
 
           dayGroups.forEach(g => {
             if (isMove) {
               const allLines = [...g.items, `（計 ${g.totalMin}分）`];
-              html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">  ${g.dateLabel} ${allLines.join('<br>     ')}</span></p>`;
               allLines.forEach((it, i) => {
-                plain += i === 0 ? `  ${g.dateLabel} ${it}\n` : `     ${it}\n`;
+                if (i === 0) {
+                  html += `<p style="font-size:13px;margin:0;padding-left:16px;line-height:1.45;"><span style="color:${dedupColor};">${g.dateLabel} ${it}</span></p>`;
+                  plain += `  ${g.dateLabel} ${it}\n`;
+                } else {
+                  html += `<p style="font-size:13px;margin:0;padding-left:78px;line-height:1.45;"><span style="color:${dedupColor};">${it}</span></p>`;
+                  plain += `          ${it}\n`;
+                }
               });
             } else {
               const itemsText = g.items.join('、');
-              html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">  ${g.dateLabel} ${itemsText}</span></p>`;
+              html += `<p style="font-size:13px;margin:0;padding-left:16px;line-height:1.45;"><span style="color:${dedupColor};">${g.dateLabel} ${itemsText}</span></p>`;
               plain += `  ${g.dateLabel} ${itemsText}\n`;
             }
           });
