@@ -1703,24 +1703,19 @@
           html += `<p style="font-size:13px;margin:0;padding:0;"><span style="color:${dedupColor};"> ${headerText}</span></p>`;
           plain += `  ${headerText}\n`;
 
-          if (isMove) {
-            html += `<table style="border-collapse:collapse;margin:0 0 0 24px;font-size:13px;line-height:1.45;">`;
-            dayGroups.forEach(g => {
-              const lines = [...g.items, `（計 ${g.totalMin}分）`].join('<br>');
-              html += `<tr><td style="vertical-align:top;padding:0 10px 2px 0;white-space:nowrap;color:${dedupColor};">${g.dateLabel}</td><td style="vertical-align:top;padding:0 0 2px 0;color:${dedupColor};">${lines}</td></tr>`;
-              g.items.forEach((it, i) => {
-                plain += i === 0 ? `  ${g.dateLabel} ${it}\n` : `      ${it}\n`;
+          dayGroups.forEach(g => {
+            if (isMove) {
+              const allLines = [...g.items, `（計 ${g.totalMin}分）`];
+              html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">  ${g.dateLabel} ${allLines.join('<br>     ')}</span></p>`;
+              allLines.forEach((it, i) => {
+                plain += i === 0 ? `  ${g.dateLabel} ${it}\n` : `     ${it}\n`;
               });
-              plain += `      （計 ${g.totalMin}分）\n`;
-            });
-            html += `</table>`;
-          } else {
-            dayGroups.forEach(g => {
+            } else {
               const itemsText = g.items.join('、');
               html += `<p style="font-size:13px;margin:0;padding:0;line-height:1.45;"><span style="color:${dedupColor};">  ${g.dateLabel} ${itemsText}</span></p>`;
               plain += `  ${g.dateLabel} ${itemsText}\n`;
-            });
-          }
+            }
+          });
         }
       }
     });
