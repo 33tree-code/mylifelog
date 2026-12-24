@@ -275,13 +275,14 @@
   .cleanup-preview { font-size: 0.76rem; color: #f8fafc; background: #131d31; border: 1px solid var(--border); border-radius: 6px; padding: 8px; line-height: 1.45; }
   .cleanup-note { font-size: 0.68rem; color: var(--text-sub); line-height: 1.35; }
 
-  .dedup-block { font-size: 0.72rem; color: #64748b; padding-left: 12px; line-height: 1.45; }
+  .dedup-block { font-size: 0.72rem; color: #94a3b8; padding-left: 12px; line-height: 1.45; }
   .dedup-block.wcount { color: #fbcfe8; }
   .dedup-header { margin-bottom: 2px; }
   .dedup-day-row { display: flex; align-items: flex-start; padding-left: 14px; }
   .dedup-date-col { flex: 0 0 68px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .dedup-items-col { flex: 1; min-width: 0; word-break: break-word; }
   .dedup-item-line { display: block; }
+  .dedup-total-row { padding-left: 14px; font-weight: bold; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -662,6 +663,13 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${m}/${day}(${days[d.getDay()]})`;
+  }
+
+  function formatMinToJP(totalMin) {
+    const m = Math.max(0, Math.round(totalMin));
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return h === 0 ? `${rem}分` : `${h}時間 ${rem}分`;
   }
 
   const CURRENT_VER = '2026_12_pwa_sw_v85_jst_photos';
@@ -1195,16 +1203,16 @@
             const headerLabel = isPrep
               ? '※重複ログ（身支度ログからは重複時間控除）'
               : '※重複ログ（重複ログ時間をWカウント）';
+            const totalMinAll = dayGroups.reduce((sum, g) => sum + g.totalMin, 0);
             const rowsHtml = dayGroups.map(g => {
               if (isWCount) {
-                const linesHtml = g.items.map(it => `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${it}</span></div>`).join('')
-                  + `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">（計 ${g.totalMin}分）</span></div>`;
-                return linesHtml;
+                return g.items.map(it => `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${it}</span></div>`).join('');
               }
               const itemsText = g.items.join('、');
               return `<div class="dedup-day-row"><span class="dedup-date-col">${g.dateLabel}</span><span class="dedup-items-col">${itemsText}</span></div>`;
             }).join('');
-            dedupHtml = `<div class="dedup-block${isWCount ? ' wcount' : ''}"><div class="dedup-header">${headerLabel}</div>${rowsHtml}</div>`;
+            const totalRowHtml = isWCount ? `<div class="dedup-total-row">（計 ${formatMinToJP(totalMinAll)}）</div>` : '';
+            dedupHtml = `<div class="dedup-block${isWCount ? ' wcount' : ''}"><div class="dedup-header">${headerLabel}</div>${rowsHtml}${totalRowHtml}</div>`;
           }
         }
 
@@ -1703,15 +1711,15 @@
           const headerText = isPrep
             ? '※重複ログ（身支度ログからは重複時間控除）'
             : '※重複ログ（重複ログ時間をWカウント）';
-          const dedupColor = isWCount ? '#fbcfe8' : '#64748b';
+          const dedupColor = isWCount ? '#fbcfe8' : '#94a3b8';
+          const totalMinAll = dayGroups.reduce((sum, g) => sum + g.totalMin, 0);
 
           html += `<p style="font-size:13px;margin:0 0 2px 0;padding-left:10px;line-height:1.45;"><span style="color:${dedupColor};">${headerText}</span></p>`;
           plain += `  ${headerText}\n`;
 
           dayGroups.forEach(g => {
             if (isWCount) {
-              const allLines = [...g.items, `（計 ${g.totalMin}分）`];
-              allLines.forEach(it => {
+              g.items.forEach(it => {
                 html += `<p style="font-size:13px;margin:0;padding-left:16px;line-height:1.45;"><span style="color:${dedupColor};">${g.dateLabel} ${it}</span></p>`;
                 plain += `  ${g.dateLabel} ${it}\n`;
               });
@@ -1721,6 +1729,12 @@
               plain += `  ${g.dateLabel} ${itemsText}\n`;
             }
           });
+
+          if (isWCount) {
+            const totalLine = `（計 ${formatMinToJP(totalMinAll)}）`;
+            html += `<p style="font-size:13px;margin:2px 0 0 0;padding-left:16px;line-height:1.45;font-weight:bold;"><span style="color:${dedupColor};">${totalLine}</span></p>`;
+            plain += `  ${totalLine}\n`;
+          }
         }
       }
     });
