@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifelog-pwa-v89';
+const CACHE_NAME = 'lifelog-pwa-v90';
 const CORE_ASSETS = [
   './',
   './index.html',
